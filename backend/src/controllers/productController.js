@@ -141,8 +141,9 @@ const addProduct = async (req, res) => {
     }
 
     // Check duplicate product by name
+    const escapedName = cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const existingByName = await Product.findOne({
-      name: { $regex: new RegExp(`^${cleanName}$`, 'i') }
+      name: { $regex: new RegExp(`^${escapedName}$`, 'i') }
     });
     if (existingByName) {
       return res.status(409).json({

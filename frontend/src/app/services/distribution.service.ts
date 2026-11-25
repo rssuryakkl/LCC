@@ -3,6 +3,22 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 
 export type DistributionStatus = 'Assigned' | 'In Transit' | 'Delivered' | 'Cancelled';
+export type ProofVerificationStatus = 'Pending' | 'Verified' | 'Rejected';
+
+export interface DistributionProofVerification {
+  status: ProofVerificationStatus;
+  verifiedBy: string;
+  remarks?: string;
+  verifiedAt?: string | null;
+}
+
+export interface DistributionProofImage {
+  _id?: string;
+  dataUrl: string;
+  caption?: string;
+  uploadedBy?: string;
+  uploadedAt?: string;
+}
 
 export interface DistributionRecord {
   _id?: string;
@@ -20,6 +36,8 @@ export interface DistributionRecord {
   status: DistributionStatus;
   deliveredAt?: string | null;
   remarks?: string;
+  proofImages: DistributionProofImage[];
+  proofVerification: DistributionProofVerification;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -76,6 +94,13 @@ export class DistributionService {
       status: (d.status as DistributionStatus) || 'Assigned',
       deliveredAt: d.deliveredAt || null,
       remarks: d.remarks || '',
+      proofImages: Array.isArray(d.proofImages) ? d.proofImages : [],
+      proofVerification: {
+        status: (d.proofVerification?.status as ProofVerificationStatus) || 'Pending',
+        verifiedBy: d.proofVerification?.verifiedBy || '',
+        remarks: d.proofVerification?.remarks || '',
+        verifiedAt: d.proofVerification?.verifiedAt || null
+      },
       createdAt: d.createdAt || new Date().toISOString(),
       updatedAt: d.updatedAt || d.createdAt || new Date().toISOString()
     };
@@ -130,6 +155,74 @@ export class DistributionService {
       .patch<{ success: boolean; message: string; distribution: any }>(
         `${this.baseUrl}/${encodeURIComponent(id)}`,
         { status }
+      )
+      .pipe(
+        tap(res => {
+          if (res?.success && res.distribution) {
+            const mapped = this.mapRecord(res.distribution);
+            const updated = this.recordsSubject.value.map(r =>
+              r.id === mapped.id || r._id === mapped._id ? mapped : r
+            );
+            this.recordsSubject.next(updated);
+          }
+        })
+      );
+  }
+
+  uploadProof(
+    id: string,
+    images: { dataUrl: string; caption?: string }[],
+    uploadedBy?: string
+  ): Observable<{ success: boolean; message: string; distribution: any }> {
+    return this.http
+      .post<{ success: boolean; message: string; distribution: any }>(
+        `${this.baseUrl}/${encodeURIComponent(id)}/proof`,
+        { images, uploadedBy }
+      )
+      .pipe(
+        tap(res => {
+          if (res?.success && res.distribution) {
+            const mapped = this.mapRecord(res.distribution);
+            const updated = this.recordsSubject.value.map(r =>
+              r.id === mapped.id || r._id === mapped._id ? mapped : r
+            );
+            this.recordsSubject.next(updated);
+          }
+        })
+      );
+  }
+
+  removeProof(
+    id: string,
+    proofId: string
+  ): Observable<{ success: boolean; message: string; distribution: any }> {
+    return this.http
+      .delete<{ success: boolean; message: string; distribution: any }>(
+        `${this.baseUrl}/${encodeURIComponent(id)}/proof/${encodeURIComponent(proofId)}`
+      )
+      .pipe(
+        tap(res => {
+          if (res?.success && res.distribution) {
+            const mapped = this.mapRecord(res.distribution);
+            const updated = this.recordsSubject.value.map(r =>
+              r.id === mapped.id || r._id === mapped._id ? mapped : r
+            );
+            this.recordsSubject.next(updated);
+          }
+        })
+      );
+  }
+
+  verifyProof(
+    id: string,
+    status: ProofVerificationStatus,
+    verifiedBy: string,
+    remarks = ''
+  ): Observable<{ success: boolean; message: string; distribution: any }> {
+    return this.http
+      .patch<{ success: boolean; message: string; distribution: any }>(
+        `${this.baseUrl}/${encodeURIComponent(id)}/verify-proof`,
+        { status, verifiedBy, remarks }
       )
       .pipe(
         tap(res => {

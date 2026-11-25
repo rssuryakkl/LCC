@@ -129,6 +129,7 @@
             <th>Location</th>
             <th>Date</th>
             <th>Status</th>
+            <th>Proof</th>
           </tr>
         </thead>
 
@@ -172,10 +173,60 @@
                 <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
               </select>
             </td>
+
+            <td>
+              <div class="proof-actions">
+                <span *ngIf="distribution.status === 'Cancelled'" class="verify-badge cancelled">
+                  Cancelled
+                </span>
+                <ng-container *ngIf="distribution.status !== 'Cancelled'">
+                  <button
+                    *ngIf="(distribution.proofImages?.length || 0) === 0"
+                    type="button"
+                    class="proof-btn upload"
+                    (click)="openProofModal(distribution)"
+                  >
+                    + Upload Proof
+                  </button>
+                  <ng-container *ngIf="(distribution.proofImages?.length || 0) > 0">
+                    <button
+                      type="button"
+                      class="proof-btn view"
+                      (click)="openProofModal(distribution)"
+                    >
+                      View ({{ distribution.proofImages.length }}/{{ distribution.quantity }})
+                    </button>
+                    <button
+                      *ngIf="distribution.proofImages.length < distribution.quantity"
+                      type="button"
+                      class="proof-btn add"
+                      (click)="openProofModal(distribution)"
+                    >
+                      + Add
+                    </button>
+                    <span
+                      class="verify-badge"
+                      [ngClass]="getVerificationBadgeClass(distribution.proofVerification?.status)"
+                      (click)="openProofModal(distribution)"
+                    >
+                      <ng-container *ngIf="distribution.proofVerification?.status === 'Verified'">
+                        &#10003; Verified by {{ distribution.proofVerification.verifiedBy || distribution.transferredBy }}
+                      </ng-container>
+                      <ng-container *ngIf="distribution.proofVerification?.status === 'Rejected'">
+                        &#10005; Not Verified (Rejected)
+                      </ng-container>
+                      <ng-container *ngIf="!distribution.proofVerification || distribution.proofVerification.status === 'Pending'">
+                        Not Verified
+                      </ng-container>
+                    </span>
+                  </ng-container>
+                </ng-container>
+              </div>
+            </td>
           </tr>
 
           <tr *ngIf="filteredDistributions.length === 0">
-            <td colspan="9" class="no-data">
+            <td colspan="10" class="no-data">
               <span *ngIf="searchText.trim(); else noDistributionData">
                 No distributions found for "{{ searchText }}"
               </span>
@@ -239,6 +290,56 @@
             <p *ngIf="distribution.remarks">
               <strong>Remarks:</strong>
               <span>{{ distribution.remarks }}</span>
+            </p>
+            <p>
+              <strong>Proof:</strong>
+              <span class="proof-actions">
+                <span *ngIf="distribution.status === 'Cancelled'" class="verify-badge cancelled">
+                  Cancelled
+                </span>
+                <ng-container *ngIf="distribution.status !== 'Cancelled'">
+                  <button
+                    *ngIf="(distribution.proofImages?.length || 0) === 0"
+                    type="button"
+                    class="proof-btn upload"
+                    (click)="openProofModal(distribution)"
+                  >
+                    + Upload Proof
+                  </button>
+                  <ng-container *ngIf="(distribution.proofImages?.length || 0) > 0">
+                    <button
+                      type="button"
+                      class="proof-btn view"
+                      (click)="openProofModal(distribution)"
+                    >
+                      View ({{ distribution.proofImages.length }}/{{ distribution.quantity }})
+                    </button>
+                    <button
+                      *ngIf="distribution.proofImages.length < distribution.quantity"
+                      type="button"
+                      class="proof-btn add"
+                      (click)="openProofModal(distribution)"
+                    >
+                      + Add
+                    </button>
+                    <span
+                      class="verify-badge"
+                      [ngClass]="getVerificationBadgeClass(distribution.proofVerification?.status)"
+                      (click)="openProofModal(distribution)"
+                    >
+                      <ng-container *ngIf="distribution.proofVerification?.status === 'Verified'">
+                        &#10003; Verified by {{ distribution.proofVerification.verifiedBy || distribution.transferredBy }}
+                      </ng-container>
+                      <ng-container *ngIf="distribution.proofVerification?.status === 'Rejected'">
+                        &#10005; Not Verified (Rejected)
+                      </ng-container>
+                      <ng-container *ngIf="!distribution.proofVerification || distribution.proofVerification.status === 'Pending'">
+                        Not Verified
+                      </ng-container>
+                    </span>
+                  </ng-container>
+                </ng-container>
+              </span>
             </p>
           </div>
         </article>
@@ -463,5 +564,222 @@
         </div>
       </form>
     </section>
+  </div>
+
+  <!-- VOLUNTEER PROOF UPLOAD & VIEW MODAL -->
+  <div
+    class="modal-overlay transfer-overlay"
+    *ngIf="showProofModal && selectedProofDistribution"
+    (click)="closeProofModal()"
+  >
+    <section
+      class="transfer-modal proof-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="proofModalTitle"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="transfer-header">
+        <div>
+          <h2 id="proofModalTitle">Distribution Proof Images</h2>
+          <p>Upload and verify photo proof of distributed items.</p>
+        </div>
+        <button
+          type="button"
+          class="modal-close-btn"
+          aria-label="Close proof modal"
+          (click)="closeProofModal()"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="proof-summary-bar">
+        <span><strong>ID:</strong> {{ selectedProofDistribution.id }}</span>
+        <span><strong>Product:</strong> {{ selectedProofDistribution.productId }} - {{ selectedProofDistribution.product }}</span>
+        <span><strong>Qty:</strong> {{ selectedProofDistribution.quantity }} PCS</span>
+        <span><strong>Transferred By:</strong> {{ selectedProofDistribution.transferredBy }}</span>
+        <span><strong>Volunteer:</strong> {{ selectedProofDistribution.volunteerName }}</span>
+      </div>
+
+      <div class="form-error-banner" *ngIf="proofError">
+        {{ proofError }}
+      </div>
+
+      <!-- Existing Saved Proof Photos -->
+      <div class="proof-section" *ngIf="(selectedProofDistribution.proofImages?.length || 0) > 0">
+        <h3>Uploaded Proof ({{ selectedProofDistribution.proofImages.length }} / {{ selectedProofDistribution.quantity }})</h3>
+        <div class="proof-gallery">
+          <div class="proof-card" *ngFor="let proof of selectedProofDistribution.proofImages">
+            <img
+              class="proof-thumb"
+              [src]="proof.dataUrl"
+              [alt]="proof.caption || 'Distribution proof'"
+              (click)="openImagePreview(proof.dataUrl)"
+            />
+            <div class="proof-card-meta">
+              <span class="proof-caption" *ngIf="proof.caption">{{ proof.caption }}</span>
+              <span *ngIf="proof.uploadedAt">{{ proof.uploadedAt | date:'dd-MM-yyyy hh:mm a' }}</span>
+              <button
+                type="button"
+                class="proof-delete-btn"
+                *ngIf="proof._id"
+                (click)="deleteSavedProof(proof)"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upload New Proof Photos -->
+      <div class="proof-section" *ngIf="proofSavedCount < proofMaxCount; else proofCompleteBanner">
+        <h3>Submit New Proof Image(s)</h3>
+        <label class="proof-upload-box" *ngIf="proofRemainingSlots > 0">
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            (change)="onProofFilesSelected($event)"
+          />
+          <span>Click to choose proof photos (JPG, PNG)</span>
+          <small>
+            You can upload {{ proofRemainingSlots }} more photo(s) ({{ proofMaxCount }} max for {{ proofMaxCount }} PCS)
+          </small>
+        </label>
+
+        <div class="pending-preview-grid" *ngIf="pendingProofImages.length > 0">
+          <div class="pending-item" *ngFor="let img of pendingProofImages; let i = index">
+            <img [src]="img.dataUrl" [alt]="img.name" (click)="openImagePreview(img.dataUrl)" />
+            <button
+              type="button"
+              class="pending-remove-btn"
+              aria-label="Remove selected image"
+              (click)="removePendingProof(i)"
+            >
+              &times;
+            </button>
+          </div>
+        </div>
+
+        <div class="form-field proof-caption-field" *ngIf="pendingProofImages.length > 0">
+          <label for="proofCaptionInput">Caption / Notes (optional)</label>
+          <input
+            id="proofCaptionInput"
+            type="text"
+            [(ngModel)]="proofCaption"
+            placeholder="e.g. Handed over at Vadalur center"
+          />
+        </div>
+      </div>
+
+      <ng-template #proofCompleteBanner>
+        <div class="proof-complete-banner">
+          All {{ proofMaxCount }} proof photo(s) uploaded for {{ proofMaxCount }} PCS. Remove a photo above if you want to replace it.
+        </div>
+      </ng-template>
+
+      <!-- Verification by Transferred By Candidate -->
+      <div class="verification-box" *ngIf="(selectedProofDistribution.proofImages?.length || 0) > 0">
+        <div class="verification-header">
+          <div>
+            <h3>Verification by Transferred Candidate ({{ selectedProofDistribution.transferredBy }})</h3>
+            <p>Confirm the uploaded proof photos match the distributed stock.</p>
+          </div>
+          <span
+            class="verify-badge"
+            [ngClass]="getVerificationBadgeClass(selectedProofDistribution.proofVerification?.status)"
+          >
+            {{
+              selectedProofDistribution.proofVerification?.status === 'Verified'
+                ? 'Verified'
+                : selectedProofDistribution.proofVerification?.status === 'Rejected'
+                ? 'Not Verified (Rejected)'
+                : 'Not Verified'
+            }}
+          </span>
+        </div>
+
+        <div
+          class="verification-status-info"
+          *ngIf="selectedProofDistribution.proofVerification?.status === 'Verified' || selectedProofDistribution.proofVerification?.status === 'Rejected'"
+        >
+          <span>
+            <strong>{{ selectedProofDistribution.proofVerification.status }} By:</strong>
+            {{ selectedProofDistribution.proofVerification.verifiedBy }}
+          </span>
+          <span *ngIf="selectedProofDistribution.proofVerification.verifiedAt">
+            <strong>At:</strong>
+            {{ selectedProofDistribution.proofVerification.verifiedAt | date:'dd-MM-yyyy hh:mm a' }}
+          </span>
+          <span *ngIf="selectedProofDistribution.proofVerification.remarks">
+            <strong>Note:</strong>
+            {{ selectedProofDistribution.proofVerification.remarks }}
+          </span>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="verifierNameInput">Verified By (Transferred By) <span>*</span></label>
+            <input
+              id="verifierNameInput"
+              type="text"
+              [(ngModel)]="verifierName"
+              placeholder="e.g. Vengat"
+            />
+          </div>
+          <div class="form-field">
+            <label for="verificationRemarksInput">Verification Remarks</label>
+            <input
+              id="verificationRemarksInput"
+              type="text"
+              [(ngModel)]="verificationRemarks"
+              placeholder="Optional verification note"
+            />
+          </div>
+        </div>
+
+        <div class="verify-btn-group">
+          <button
+            type="button"
+            class="verify-approve-btn"
+            [disabled]="verifyingProof"
+            (click)="verifySelectedProof('Verified')"
+          >
+            &#10003; {{ verifyingProof ? 'Saving...' : 'Verify Proof' }}
+          </button>
+          <button
+            type="button"
+            class="verify-reject-btn"
+            [disabled]="verifyingProof"
+            (click)="verifySelectedProof('Rejected')"
+          >
+            &#10005; Reject
+          </button>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="cancel-btn" (click)="closeProofModal()">
+          Close
+        </button>
+        <button
+          type="button"
+          class="confirm-transfer-btn"
+          *ngIf="pendingProofImages.length > 0"
+          [disabled]="proofUploading"
+          (click)="submitProofImages()"
+        >
+          {{ proofUploading ? 'Uploading...' : 'Submit Proof' }}
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- FULL IMAGE LIGHTBOX -->
+  <div class="lightbox-overlay" *ngIf="previewImageUrl" (click)="closeImagePreview()">
+    <button type="button" class="lightbox-close" aria-label="Close preview" (click)="closeImagePreview()">&times;</button>
+    <img class="lightbox-img" [src]="previewImageUrl" alt="Proof full view" (click)="$event.stopPropagation()" />
   </div>
 </div>

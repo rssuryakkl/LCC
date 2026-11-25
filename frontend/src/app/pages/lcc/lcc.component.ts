@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 import { LccService, LccTransferItem } from '../../services/lcc.service';
 import { ReportsService } from '../../services/reports.service';
 import { DistributionService } from '../../services/distribution.service';
@@ -51,7 +51,7 @@ export class LccComponent implements OnInit, OnDestroy {
     this.lccService.fetchTransfers();
     this.subscription = this.lccService.items$.subscribe(items => {
       this.items = items;
-      this.cdr.detectChanges();
+      this.cdr.markForCheck();
     });
   }
 
@@ -366,6 +366,7 @@ export class LccComponent implements OnInit, OnDestroy {
     }
 
     this.distSubmitting = true;
+    this.cdr.markForCheck();
     this.distributionService
       .createDistribution({
         productId: product.productId,
@@ -378,9 +379,15 @@ export class LccComponent implements OnInit, OnDestroy {
         date: transferDate,
         remarks
       })
+      .pipe(
+        finalize(() => {
+          this.distSubmitting = false;
+          this.cdr.markForCheck();
+          this.cdr.detectChanges();
+        })
+      )
       .subscribe({
         next: res => {
-          this.distSubmitting = false;
           this.lccService.fetchTransfers();
           this.reportsService.fetchReportsFromBackend();
           this.closeDistributionTransferModal();
@@ -397,12 +404,9 @@ export class LccComponent implements OnInit, OnDestroy {
               { label: 'Volunteer', value: `${volunteerName} (${volunteerContact})` }
             ]
           );
-          this.cdr.detectChanges();
         },
         error: err => {
-          this.distSubmitting = false;
           this.distFormError = err.error?.message || 'Failed to transfer stock to Distribution.';
-          this.cdr.detectChanges();
         }
       });
   }

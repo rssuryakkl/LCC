@@ -69,7 +69,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
     this.reportsService.fetchReportsFromBackend();
     this.subscription = this.reportsService.records$.subscribe(records => {
       this.records = records;
-      this.cdr.detectChanges();
+      this.cdr.markForCheck();
     });
   }
 

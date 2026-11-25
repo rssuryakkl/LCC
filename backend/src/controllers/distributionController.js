@@ -306,9 +306,253 @@ const deleteDistribution = async (req, res) => {
   }
 };
 
+// 5. UPLOAD PROOF IMAGES FOR A DISTRIBUTION
+const uploadDistributionProof = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { images, uploadedBy } = req.body || {};
+
+    let dist = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      dist = await Distribution.findById(id);
+    }
+    if (!dist) {
+      dist = await Distribution.findOne({ distributionId: String(id).trim().toUpperCase() });
+    }
+
+    if (!dist) {
+      return res.status(404).json({
+        success: false,
+        message: 'Distribution record not found'
+      });
+    }
+
+    if (!Array.isArray(images) || images.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select at least one proof image to upload'
+      });
+    }
+
+    const maxAllowed = Math.max(1, Number(dist.quantity) || 1);
+    const existingCount = Array.isArray(dist.proofImages) ? dist.proofImages.length : 0;
+    const remainingSlots = maxAllowed - existingCount;
+
+    if (remainingSlots <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Maximum ${maxAllowed} proof image(s) already uploaded for ${maxAllowed} PCS.`
+      });
+    }
+
+    const validImages = [];
+    for (const img of images) {
+      const dataUrl = typeof img === 'string' ? img : img?.dataUrl;
+      if (typeof dataUrl === 'string' && dataUrl.startsWith('data:image/')) {
+        validImages.push({
+          dataUrl,
+          caption: typeof img === 'object' && img.caption ? String(img.caption).trim() : '',
+          uploadedBy: String(uploadedBy || dist.volunteerName || 'Volunteer').trim(),
+          uploadedAt: new Date()
+        });
+      }
+    }
+
+    if (validImages.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid image format. Only image files are allowed.'
+      });
+    }
+
+    if (validImages.length > remainingSlots) {
+      return res.status(400).json({
+        success: false,
+        message: `You can only upload ${remainingSlots} more proof image(s) (limit: ${maxAllowed} for ${maxAllowed} PCS).`
+      });
+    }
+
+    if (dist.status === 'Cancelled') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot upload proof for a cancelled distribution'
+      });
+    }
+
+    dist.proofImages.push(...validImages);
+    dist.status = 'In Transit';
+    dist.deliveredAt = null;
+    dist.proofVerification = {
+      status: 'Pending',
+      verifiedBy: '',
+      remarks: '',
+      verifiedAt: null
+    };
+    await dist.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Proof image(s) uploaded successfully',
+      distribution: dist
+    });
+  } catch (error) {
+    console.error('Error uploading distribution proof:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to upload proof images',
+      error: error.message
+    });
+  }
+};
+
+// 6. REMOVE A PROOF IMAGE FROM A DISTRIBUTION
+const removeDistributionProof = async (req, res) => {
+  try {
+    const { id, proofId } = req.params;
+
+    let dist = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      dist = await Distribution.findById(id);
+    }
+    if (!dist) {
+      dist = await Distribution.findOne({ distributionId: String(id).trim().toUpperCase() });
+    }
+
+    if (!dist) {
+      return res.status(404).json({
+        success: false,
+        message: 'Distribution record not found'
+      });
+    }
+
+    const beforeLen = dist.proofImages.length;
+    dist.proofImages = dist.proofImages.filter(p => String(p._id) !== String(proofId));
+    if (dist.proofImages.length === beforeLen) {
+      return res.status(404).json({
+        success: false,
+        message: 'Proof image not found'
+      });
+    }
+
+    // Reset verification if proof images change
+    dist.proofVerification = {
+      status: 'Pending',
+      verifiedBy: '',
+      remarks: '',
+      verifiedAt: null
+    };
+
+    if (dist.status !== 'Cancelled') {
+      dist.status = dist.proofImages.length > 0 ? 'In Transit' : 'Assigned';
+      dist.deliveredAt = null;
+    }
+
+    await dist.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Proof image removed successfully',
+      distribution: dist
+    });
+  } catch (error) {
+    console.error('Error removing distribution proof:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to remove proof image',
+      error: error.message
+    });
+  }
+};
+
+// 7. VERIFY OR REJECT PROOF IMAGES (BY TRANSFERRED BY CANDIDATE)
+const verifyDistributionProof = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, verifiedBy, remarks } = req.body || {};
+    const validVerification = ['Pending', 'Verified', 'Rejected'];
+
+    if (!status || !validVerification.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid verification status. Allowed: ${validVerification.join(', ')}`
+      });
+    }
+
+    let dist = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      dist = await Distribution.findById(id);
+    }
+    if (!dist) {
+      dist = await Distribution.findOne({ distributionId: String(id).trim().toUpperCase() });
+    }
+
+    if (!dist) {
+      return res.status(404).json({
+        success: false,
+        message: 'Distribution record not found'
+      });
+    }
+
+    if (status === 'Verified' && (!Array.isArray(dist.proofImages) || dist.proofImages.length === 0)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please upload proof image(s) before verifying'
+      });
+    }
+
+    const verifierName = String(verifiedBy || dist.transferredBy || '').trim();
+    if ((status === 'Verified' || status === 'Rejected') && !verifierName) {
+      return res.status(400).json({
+        success: false,
+        message: 'Verifier name (Transferred By) is required'
+      });
+    }
+
+    dist.proofVerification = {
+      status,
+      verifiedBy: status === 'Pending' ? '' : verifierName,
+      remarks: status === 'Pending' ? '' : String(remarks || '').trim(),
+      verifiedAt: status === 'Pending' ? null : new Date()
+    };
+
+    if (status === 'Verified') {
+      dist.status = 'Delivered';
+      if (!dist.deliveredAt) {
+        dist.deliveredAt = new Date();
+      }
+    } else if (dist.status !== 'Cancelled') {
+      dist.status = dist.proofImages.length > 0 ? 'In Transit' : 'Assigned';
+      dist.deliveredAt = null;
+    }
+
+    await dist.save();
+
+    return res.status(200).json({
+      success: true,
+      message:
+        status === 'Verified'
+          ? `Proof verified by ${verifierName}`
+          : status === 'Rejected'
+          ? `Proof rejected by ${verifierName}`
+          : 'Proof verification reset to Pending',
+      distribution: dist
+    });
+  } catch (error) {
+    console.error('Error verifying distribution proof:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update proof verification',
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   getAllDistributions,
   createDistribution,
   updateDistributionStatus,
-  deleteDistribution
+  deleteDistribution,
+  uploadDistributionProof,
+  removeDistributionProof,
+  verifyDistributionProof
 };

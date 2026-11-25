@@ -76,6 +76,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       if (this.currentSlide >= this.images.length) {
         this.currentSlide = 0;
       }
+      this.cdr.markForCheck();
     }, 5000);
   }
 

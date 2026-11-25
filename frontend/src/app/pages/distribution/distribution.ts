@@ -1,13 +1,15 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 
 import { LccService } from '../../services/lcc.service';
 import {
   DistributionService,
   DistributionRecord,
-  DistributionStatus
+  DistributionStatus,
+  DistributionProofImage,
+  ProofVerificationStatus
 } from '../../services/distribution.service';
 import { ReportsService } from '../../services/reports.service';
 
@@ -38,6 +40,18 @@ export class Distribution implements OnInit, OnDestroy {
   formError = '';
   searchText = '';
   viewMode: 'box' | 'table' = 'table';
+
+  // Proof upload / gallery modal
+  showProofModal = false;
+  selectedProofDistribution: DistributionRecord | null = null;
+  pendingProofImages: { dataUrl: string; name: string }[] = [];
+  proofCaption = '';
+  proofUploading = false;
+  proofError = '';
+  previewImageUrl: string | null = null;
+  verifierName = '';
+  verificationRemarks = '';
+  verifyingProof = false;
 
   // Form fields
   selectedProduct = '';
@@ -84,12 +98,18 @@ export class Distribution implements OnInit, OnDestroy {
           createdAt: item.createdAt || ''
         }));
       this.loadingProducts = false;
-      this.cdr.detectChanges();
+      this.cdr.markForCheck();
     });
 
     this.distSub = this.distributionService.records$.subscribe(records => {
       this.distributions = records;
-      this.cdr.detectChanges();
+      if (this.selectedProofDistribution) {
+        const fresh = records.find(r => r.id === this.selectedProofDistribution!.id);
+        if (fresh) {
+          this.selectedProofDistribution = fresh;
+        }
+      }
+      this.cdr.markForCheck();
     });
 
     this.lccService.fetchTransfers();
@@ -114,7 +134,7 @@ export class Distribution implements OnInit, OnDestroy {
 
   onProductSelect(): void {
     const prod = this.selectedProductDetails;
-    if (prod && !this.distributionLocation) {
+    if (prod) {
       this.distributionLocation = prod.location || 'LCC';
     }
   }
@@ -157,9 +177,14 @@ export class Distribution implements OnInit, OnDestroy {
       .reduce((total, d) => total + (Number(d.quantity) || 0), 0);
   }
 
+  private isCompletedDistribution(d: DistributionRecord): boolean {
+    if (d.status === 'Cancelled') return false;
+    return d.status === 'Delivered' || d.proofVerification?.status === 'Verified';
+  }
+
   get totalDelivered(): number {
     return this.distributions
-      .filter(d => d.status === 'Delivered')
+      .filter(d => this.isCompletedDistribution(d))
       .reduce((total, d) => total + (Number(d.quantity) || 0), 0);
   }
 
@@ -176,12 +201,12 @@ export class Distribution implements OnInit, OnDestroy {
     >();
 
     for (const d of this.distributions) {
-      if (d.status !== 'Delivered') continue;
+      if (!this.isCompletedDistribution(d)) continue;
       const rawName = (d.volunteerName || '').trim();
       if (!rawName) continue;
 
       const startMs = d.createdAt ? new Date(d.createdAt).getTime() : 0;
-      const endRef = d.deliveredAt || d.updatedAt || d.createdAt;
+      const endRef = d.deliveredAt || d.proofVerification?.verifiedAt || d.updatedAt || d.createdAt;
       const endMs = endRef ? new Date(endRef).getTime() : startMs;
       const durationMs = startMs > 0 && endMs >= startMs ? endMs - startMs : 0;
 
@@ -286,6 +311,7 @@ export class Distribution implements OnInit, OnDestroy {
     }
 
     this.submitting = true;
+    this.cdr.markForCheck();
     this.distributionService
       .createDistribution({
         productId: product.productId,
@@ -298,32 +324,305 @@ export class Distribution implements OnInit, OnDestroy {
         date: this.distributionDate,
         remarks
       })
+      .pipe(
+        finalize(() => {
+          this.submitting = false;
+          this.cdr.markForCheck();
+          this.cdr.detectChanges();
+        })
+      )
       .subscribe({
         next: () => {
-          this.submitting = false;
           this.lccService.fetchTransfers();
           this.distributionService.fetchDistributions();
           this.reportsService.fetchReportsFromBackend();
           this.closeModal();
           this.resetForm();
-          this.cdr.detectChanges();
         },
         error: err => {
-          this.submitting = false;
           this.formError =
             err.error?.message || 'Failed to save distribution in database.';
-          this.cdr.detectChanges();
         }
       });
   }
 
   onStatusChange(record: DistributionRecord, status: DistributionStatus): void {
+    if (status === 'Delivered' && record.proofVerification?.status !== 'Verified') {
+      const prevStatus = record.status;
+      record.status = 'Delivered';
+      setTimeout(() => {
+        record.status = prevStatus;
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+      });
+      this.openProofModal(record);
+      this.proofError =
+        (record.proofImages?.length || 0) === 0
+          ? 'Please upload proof photo(s) and verify before marking Delivered.'
+          : 'Please verify the uploaded proof photo(s) to mark Delivered.';
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+      return;
+    }
+
     this.distributionService.updateStatus(record.id, status).subscribe({
+      next: () => {
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+      },
       error: err => {
         console.error('Failed to update distribution status:', err);
         this.distributionService.fetchDistributions();
       }
     });
+  }
+
+  // ==================== PROOF IMAGES MODAL ====================
+
+  get proofMaxCount(): number {
+    return Math.max(1, Number(this.selectedProofDistribution?.quantity) || 1);
+  }
+
+  get proofSavedCount(): number {
+    return this.selectedProofDistribution?.proofImages?.length || 0;
+  }
+
+  get proofRemainingSlots(): number {
+    return Math.max(0, this.proofMaxCount - this.proofSavedCount - this.pendingProofImages.length);
+  }
+
+  openProofModal(record: DistributionRecord): void {
+    this.selectedProofDistribution = record;
+    this.pendingProofImages = [];
+    this.proofCaption = '';
+    this.proofError = '';
+    this.previewImageUrl = null;
+    this.verifierName = record.proofVerification?.verifiedBy || record.transferredBy || '';
+    this.verificationRemarks = record.proofVerification?.remarks || '';
+    this.showProofModal = true;
+  }
+
+  closeProofModal(): void {
+    this.showProofModal = false;
+    this.selectedProofDistribution = null;
+    this.pendingProofImages = [];
+    this.proofCaption = '';
+    this.proofError = '';
+    this.previewImageUrl = null;
+    this.verifierName = '';
+    this.verificationRemarks = '';
+  }
+
+  onProofFilesSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+
+    this.proofError = '';
+    const allowedLeft = this.proofRemainingSlots;
+    if (allowedLeft <= 0) {
+      this.proofError = `Maximum ${this.proofMaxCount} proof photo(s) allowed for ${this.proofMaxCount} PCS.`;
+      input.value = '';
+      return;
+    }
+
+    const allFiles = Array.from(input.files);
+    if (allFiles.length > allowedLeft) {
+      this.proofError = `Only ${allowedLeft} more proof photo(s) allowed (maximum ${this.proofMaxCount} for ${this.proofMaxCount} PCS). Extra file(s) were skipped.`;
+    }
+    const files = allFiles.slice(0, allowedLeft);
+
+    for (const file of files) {
+      if (!file.type.startsWith('image/')) {
+        this.proofError = 'Only image files (JPG, PNG, WEBP) are allowed.';
+        continue;
+      }
+      this.compressImageFile(file).then(dataUrl => {
+        if (this.proofRemainingSlots > 0) {
+          this.pendingProofImages.push({ dataUrl, name: file.name });
+          this.cdr.markForCheck();
+          this.cdr.detectChanges();
+        }
+      });
+    }
+
+    input.value = '';
+  }
+
+  private compressImageFile(file: File): Promise<string> {
+    return new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1280;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(result);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
+        };
+        img.onerror = () => resolve(result);
+        img.src = result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  removePendingProof(index: number): void {
+    this.pendingProofImages.splice(index, 1);
+  }
+
+  submitProofImages(): void {
+    if (!this.selectedProofDistribution) return;
+    if (this.pendingProofImages.length === 0) {
+      this.proofError = 'Please select at least one proof photo first.';
+      return;
+    }
+    if (this.proofSavedCount + this.pendingProofImages.length > this.proofMaxCount) {
+      this.proofError = `Maximum ${this.proofMaxCount} proof photo(s) allowed for ${this.proofMaxCount} PCS.`;
+      return;
+    }
+
+    const caption = this.proofCaption.trim();
+    const payload = this.pendingProofImages.map(img => ({
+      dataUrl: img.dataUrl,
+      caption
+    }));
+
+    this.proofUploading = true;
+    this.proofError = '';
+    this.cdr.markForCheck();
+    this.distributionService
+      .uploadProof(
+        this.selectedProofDistribution.id,
+        payload,
+        this.selectedProofDistribution.volunteerName
+      )
+      .pipe(
+        finalize(() => {
+          this.proofUploading = false;
+          this.cdr.markForCheck();
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: res => {
+          if (res?.distribution && this.selectedProofDistribution) {
+            const updated = this.distributions.find(
+              d => d.id === this.selectedProofDistribution?.id
+            );
+            if (updated) {
+              this.selectedProofDistribution = updated;
+            }
+          }
+          this.pendingProofImages = [];
+          this.proofCaption = '';
+        },
+        error: err => {
+          this.proofError = err.error?.message || 'Failed to upload proof image(s).';
+        }
+      });
+  }
+
+  deleteSavedProof(proof: DistributionProofImage): void {
+    if (!this.selectedProofDistribution || !proof._id) return;
+    this.proofError = '';
+    this.distributionService
+      .removeProof(this.selectedProofDistribution.id, proof._id)
+      .pipe(
+        finalize(() => {
+          this.cdr.markForCheck();
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: () => {
+          const updated = this.distributions.find(
+            d => d.id === this.selectedProofDistribution?.id
+          );
+          if (updated) {
+            this.selectedProofDistribution = updated;
+          }
+        },
+        error: err => {
+          this.proofError = err.error?.message || 'Failed to remove proof image.';
+        }
+      });
+  }
+
+  openImagePreview(url: string): void {
+    this.previewImageUrl = url;
+  }
+
+  closeImagePreview(): void {
+    this.previewImageUrl = null;
+  }
+
+  verifySelectedProof(status: ProofVerificationStatus): void {
+    if (!this.selectedProofDistribution) return;
+    const verifier = (this.verifierName || this.selectedProofDistribution.transferredBy || '').trim();
+    if ((status === 'Verified' || status === 'Rejected') && !verifier) {
+      this.proofError = 'Please enter the verifier name (Transferred By).';
+      return;
+    }
+
+    this.verifyingProof = true;
+    this.proofError = '';
+    this.cdr.markForCheck();
+    this.distributionService
+      .verifyProof(
+        this.selectedProofDistribution.id,
+        status,
+        verifier,
+        this.verificationRemarks.trim()
+      )
+      .pipe(
+        finalize(() => {
+          this.verifyingProof = false;
+          this.cdr.markForCheck();
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: () => {
+          const updated = this.distributions.find(
+            d => d.id === this.selectedProofDistribution?.id
+          );
+          if (updated) {
+            this.selectedProofDistribution = updated;
+          }
+        },
+        error: err => {
+          this.proofError = err.error?.message || 'Failed to update proof verification.';
+        }
+      });
+  }
+
+  getVerificationBadgeClass(status?: string): string {
+    switch (status) {
+      case 'Verified':
+        return 'verified';
+      case 'Rejected':
+        return 'rejected';
+      default:
+        return 'pending';
+    }
   }
 
   getStatusClass(status: string): string {

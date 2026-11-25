@@ -5,11 +5,11 @@ import {
   RouterOutlet,
   bootstrapApplication,
   provideRouter
-} from "./chunk-TXFOI47Q.js";
+} from "./chunk-APEPIWXZ.js";
 import {
   HttpClient,
   provideHttpClient
-} from "./chunk-GW7XJYIL.js";
+} from "./chunk-QS6XU26H.js";
 import {
   CheckboxControlValueAccessor,
   DefaultValueAccessor,
@@ -21,7 +21,7 @@ import {
   NgModel,
   RequiredValidator,
   ɵNgNoValidate
-} from "./chunk-BUBLV7PM.js";
+} from "./chunk-ZVJFZS25.js";
 import {
   ChangeDetectorRef,
   CommonModule,
@@ -61,7 +61,7 @@ import {
   ɵɵtwoWayBindingSet,
   ɵɵtwoWayListener,
   ɵɵtwoWayProperty
-} from "./chunk-H476WRJM.js";
+} from "./chunk-SEG3BKP4.js";
 
 // src/app/services/auth.service.ts
 var AuthService = class _AuthService {
@@ -600,6 +600,7 @@ var LoginComponent = class _LoginComponent {
       if (this.currentSlide >= this.images.length) {
         this.currentSlide = 0;
       }
+      this.cdr.markForCheck();
     }, 5e3);
   }
   goToSlide(index) {
@@ -1543,27 +1544,27 @@ var routes = [
     children: [
       {
         path: "dashboard",
-        loadComponent: () => import("./chunk-46E6JL7V.js").then((m) => m.Dashboard)
+        loadComponent: () => import("./chunk-WRFEC2SX.js").then((m) => m.Dashboard)
       },
       {
         path: "products",
-        loadComponent: () => import("./chunk-UBDUW2RK.js").then((m) => m.Products)
+        loadComponent: () => import("./chunk-KPHPX3LP.js").then((m) => m.Products)
       },
       {
         path: "lcc",
-        loadComponent: () => import("./chunk-NORLVMKA.js").then((m) => m.LccComponent)
+        loadComponent: () => import("./chunk-BKJGNRNZ.js").then((m) => m.LccComponent)
       },
       {
         path: "reports",
-        loadComponent: () => import("./chunk-2CERNGIP.js").then((m) => m.ReportsComponent)
+        loadComponent: () => import("./chunk-R6KWGONP.js").then((m) => m.ReportsComponent)
       },
       {
         path: "distribution",
-        loadComponent: () => import("./chunk-VI6OLMK7.js").then((m) => m.Distribution)
+        loadComponent: () => import("./chunk-5BIWBEUI.js").then((m) => m.Distribution)
       },
       {
         path: "members",
-        loadComponent: () => import("./chunk-3TPJS5TX.js").then((m) => m.MembersComponent)
+        loadComponent: () => import("./chunk-44ZWFAFN.js").then((m) => m.MembersComponent)
       }
     ]
   },
@@ -1602,5 +1603,5 @@ var App = class _App {
 
 // src/main.ts
 bootstrapApplication(App, appConfig).catch((err) => console.error(err));
-//# debugId=c561d932-1f07-570b-a7b0-7d3d8bbab8fd
+//# debugId=9351558d-f187-52b2-810b-a62917b1db7c
 //# sourceMappingURL=main.js.map

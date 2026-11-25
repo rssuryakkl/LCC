@@ -69,6 +69,49 @@ const distributionSchema = new mongoose.Schema(
       type: String,
       default: '',
       trim: true
+    },
+    proofImages: [
+      {
+        dataUrl: {
+          type: String,
+          required: true
+        },
+        caption: {
+          type: String,
+          default: '',
+          trim: true
+        },
+        uploadedBy: {
+          type: String,
+          default: '',
+          trim: true
+        },
+        uploadedAt: {
+          type: Date,
+          default: Date.now
+        }
+      }
+    ],
+    proofVerification: {
+      status: {
+        type: String,
+        enum: ['Pending', 'Verified', 'Rejected'],
+        default: 'Pending'
+      },
+      verifiedBy: {
+        type: String,
+        default: '',
+        trim: true
+      },
+      remarks: {
+        type: String,
+        default: '',
+        trim: true
+      },
+      verifiedAt: {
+        type: Date,
+        default: null
+      }
     }
   },
   {
