@@ -117,7 +117,7 @@ const getDashboardStats = async (req, res) => {
         if (r.eventType === 'STOCK_RECEIVED' || r.eventType === 'PRODUCT_ADDED') {
           bucket.received += Math.max(0, Number(r.quantityChange) || 0);
           hasMovementActivity = true;
-        } else if (r.eventType === 'STOCK_TRANSFERRED') {
+        } else if (r.eventType === 'STOCK_TRANSFERRED' || r.eventType === 'DISTRIBUTION') {
           bucket.distributed += Math.abs(Number(r.quantityChange) || 0);
           hasMovementActivity = true;
         }
@@ -130,7 +130,7 @@ const getDashboardStats = async (req, res) => {
       .limit(10)
       .lean();
 
-    // Deduplicate any repeated logs for same product/event and take strictly top 2
+    // Deduplicate any repeated logs for same product/event and take strictly top 3
     const seen = new Set();
     const uniqueRecentReports = [];
     for (const r of recentReports) {
@@ -139,13 +139,14 @@ const getDashboardStats = async (req, res) => {
         seen.add(key);
         uniqueRecentReports.push(r);
       }
-      if (uniqueRecentReports.length === 2) break;
+      if (uniqueRecentReports.length === 3) break;
     }
 
     const recentActivities = uniqueRecentReports.map(r => {
       let icon = '📦';
       if (r.eventType === 'STOCK_RECEIVED') icon = '📥';
       else if (r.eventType === 'STOCK_TRANSFERRED') icon = '🔄';
+      else if (r.eventType === 'DISTRIBUTION') icon = '🚚';
       else if (r.eventType === 'PRODUCT_UPDATED') icon = '✏️';
       else if (r.eventType === 'PRODUCT_DELETED') icon = '🗑️';
       else if (r.eventType === 'PRODUCT_ADDED') icon = '✨';

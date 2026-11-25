@@ -6,17 +6,6 @@
       <h1>LCC Management</h1>
       <p>Manage and track products transferred from warehouse to LCC inventory.</p>
     </div>
-
-    <div class="header-actions">
-      <button
-        type="button"
-        class="reset-data-btn"
-        (click)="resetAllData()"
-        title="Reset and clear all entered data"
-      >
-        ↺ Reset Data
-      </button>
-    </div>
   </header>
 
   <!-- LCC Register -->
@@ -37,7 +26,7 @@
       
     </div>
 
-    <!-- Search Toolbar -->
+    <!-- Search Toolbar & View Toggle -->
     <div class="lcc-toolbar">
       <input
         type="search"
@@ -46,13 +35,41 @@
         [(ngModel)]="searchText"
         aria-label="Search LCC items"
       />
+
+      <div class="view-toggle" role="group" aria-label="View mode">
+        <button
+          type="button"
+          class="view-toggle-btn"
+          [class.active]="viewMode === 'box'"
+          (click)="viewMode = 'box'"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          Box View
+        </button>
+        <button
+          type="button"
+          class="view-toggle-btn"
+          [class.active]="viewMode === 'table'"
+          (click)="viewMode = 'table'"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18"></path>
+            <path d="M3 12h18"></path>
+            <path d="M3 18h18"></path>
+          </svg>
+          Table View
+        </button>
+      </div>
     </div>
 
-    <!-- Transferred Products Grid (as per Product Page) -->
-    <div
-      class="products-grid"
-      *ngIf="filteredItems.length > 0; else emptyLcc"
-    >
+    <ng-container *ngIf="filteredItems.length > 0; else emptyLcc">
+      <!-- Transferred Products Box View -->
+      <div class="products-grid" *ngIf="viewMode === 'box'">
       <article
         class="product-card"
         *ngFor="let item of filteredItems; trackBy: trackByTransferId"
@@ -116,7 +133,47 @@
           </button> -->
         </div>
       </article>
-    </div>
+      </div>
+
+      <!-- LCC Table View -->
+      <div class="table-container" *ngIf="viewMode === 'table'">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Product ID</th>
+              <th>Product Name</th>
+              <th>LCC Stock</th>
+              <th>Transfer Date</th>
+              <th>Switched By</th>
+              <th>Warehouse Location</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of filteredItems; trackBy: trackByTransferId">
+              <td>
+                <span class="table-id-badge" *ngIf="item.productId">{{ item.productId }}</span>
+              </td>
+              <td><strong>{{ item.name }}</strong></td>
+              <td>
+                <span class="table-qty" [class.stock-danger]="item.quantity < 20">
+                  {{ item.quantity }} PCS
+                </span>
+                <span class="table-low-tag" *ngIf="item.quantity < 20">Low</span>
+              </td>
+              <td>{{ item.date | date:'dd-MM-yyyy' }}</td>
+              <td>{{ item.switchedBy }}</td>
+              <td>{{ item.location || 'Not assigned' }}</td>
+              <td>
+                <button type="button" class="table-edit-btn" (click)="openEditModal(item)">
+                  Edit
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
 
     <!-- Empty State -->
     <ng-template #emptyLcc>
@@ -175,7 +232,7 @@
       <div class="transfer-header">
         <div>
           <h2 id="distTransferTitle">Switch Stock to Distribution</h2>
-          <p>Transfer products from LCC to Distribution inventory.</p>
+          <p>Transfer products from LCC inventory and assign volunteer details.</p>
         </div>
 
         <button
@@ -194,48 +251,56 @@
         #distTransferNgForm="ngForm"
         (ngSubmit)="confirmDistributionTransfer()"
       >
-        <!-- Product ID Dropdown -->
-        <div class="form-field">
-          <label for="distTransferProductId">
-            Product ID <span>*</span>
-          </label>
-
-          <select
-            id="distTransferProductId"
-            name="distTransferProductId"
-            [(ngModel)]="distTransferForm.selectedItemId"
-            required
-          >
-            <option value="" disabled>Select Product ID</option>
-            <option
-              *ngFor="let item of availableLccItems"
-              [value]="item.id"
-            >
-              {{ (item.productId || 'N/A') + " - " + item.name }}
-            </option>
-          </select>
+        <div class="form-error-banner" *ngIf="distFormError">
+          {{ distFormError }}
         </div>
 
-        <!-- Product Name Dropdown -->
-        <div class="form-field">
-          <label for="distTransferProduct">
-            Product Name <span>*</span>
-          </label>
+        <div class="form-row-2">
+          <!-- Product ID Dropdown -->
+          <div class="form-field">
+            <label for="distTransferProductId">
+              Product ID <span>*</span>
+            </label>
 
-          <select
-            id="distTransferProduct"
-            name="distTransferProduct"
-            [(ngModel)]="distTransferForm.selectedItemId"
-            required
-          >
-            <option value="" disabled>Select Product Name</option>
-            <option
-              *ngFor="let item of availableLccItems"
-              [value]="item.id"
+            <select
+              id="distTransferProductId"
+              name="distTransferProductId"
+              [(ngModel)]="distTransferForm.selectedItemId"
+              (ngModelChange)="onDistProductSelect()"
+              required
             >
-              {{ item.name + (item.productId ? ' - ' + item.productId : '') }}
-            </option>
-          </select>
+              <option value="" disabled>Select Product ID</option>
+              <option
+                *ngFor="let item of availableLccItems"
+                [value]="item.id"
+              >
+                {{ (item.productId || 'N/A') + " - " + item.name }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Product Name Dropdown -->
+          <div class="form-field">
+            <label for="distTransferProduct">
+              Product Name <span>*</span>
+            </label>
+
+            <select
+              id="distTransferProduct"
+              name="distTransferProduct"
+              [(ngModel)]="distTransferForm.selectedItemId"
+              (ngModelChange)="onDistProductSelect()"
+              required
+            >
+              <option value="" disabled>Select Product Name</option>
+              <option
+                *ngFor="let item of availableLccItems"
+                [value]="item.id"
+              >
+                {{ item.name + (item.productId ? ' - ' + item.productId : '') }}
+              </option>
+            </select>
+          </div>
         </div>
 
         <!-- Available Stock Banner -->
@@ -245,66 +310,109 @@
             <strong class="stock-info-value">{{ remainingDistTransferStock }} PCS</strong>
           </div>
           <div class="stock-info-item">
-            <span class="stock-info-label">Warehouse / LCC Location</span>
-            <strong class="stock-info-value">{{ selectedDistTransferProduct.location || 'LCC Inventory' }}</strong>
+            <span class="stock-info-label">LCC Source Location</span>
+            <strong class="stock-info-value">{{ selectedDistTransferProduct.location || 'LCC' }}</strong>
           </div>
         </div>
 
-        <!-- Date -->
-        <div class="form-field">
-          <label for="distTransferDate">Date <span>*</span></label>
-          <input
-            id="distTransferDate"
-            type="date"
-            name="date"
-            [(ngModel)]="distTransferForm.date"
-            required
-          />
+        <div class="form-row-2">
+          <!-- Date -->
+          <div class="form-field">
+            <label for="distTransferDate">Distribution Date <span>*</span></label>
+            <input
+              id="distTransferDate"
+              type="date"
+              name="date"
+              [(ngModel)]="distTransferForm.date"
+              required
+            />
+          </div>
+
+          <!-- Quantity -->
+          <div class="form-field">
+            <label for="distTransferQuantity">Quantity (PCS) <span>*</span></label>
+            <input
+              id="distTransferQuantity"
+              type="number"
+              name="quantity"
+              [(ngModel)]="distTransferForm.quantity"
+              min="1"
+              [max]="selectedDistTransferProduct?.quantity ?? 1"
+              step="1"
+              placeholder="Enter quantity"
+              required
+            />
+            <small class="field-help" *ngIf="selectedDistTransferProduct">
+              Maximum available to transfer: {{ remainingDistTransferStock }} PCS
+            </small>
+          </div>
         </div>
 
-        <!-- Transferred By / Volunteer -->
+        <div class="form-row-2">
+          <!-- Transferred By -->
+          <div class="form-field">
+            <label for="distTransferredBy">Transferred By <span>*</span></label>
+            <input
+              id="distTransferredBy"
+              type="text"
+              name="transferredBy"
+              [(ngModel)]="distTransferForm.transferredBy"
+              placeholder="Staff / LCC incharge name"
+              required
+            />
+          </div>
+
+          <!-- Volunteer Name -->
+          <div class="form-field">
+            <label for="distVolunteerName">Volunteer Name <span>*</span></label>
+            <input
+              id="distVolunteerName"
+              type="text"
+              name="volunteerName"
+              [(ngModel)]="distTransferForm.volunteerName"
+              placeholder="Enter volunteer name"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <!-- Volunteer Contact Number -->
+          <div class="form-field">
+            <label for="distVolunteerContact">Volunteer Contact Number <span>*</span></label>
+            <input
+              id="distVolunteerContact"
+              type="tel"
+              name="volunteerContact"
+              [(ngModel)]="distTransferForm.volunteerContact"
+              placeholder="e.g. 9876543210"
+              required
+            />
+          </div>
+
+          <!-- Distribution Location -->
+          <div class="form-field">
+            <label for="distLocation">Distribution Location</label>
+            <input
+              id="distLocation"
+              type="text"
+              name="location"
+              [(ngModel)]="distTransferForm.location"
+              placeholder="e.g. Vadalur"
+            />
+          </div>
+        </div>
+
+        <!-- Remarks -->
         <div class="form-field">
-          <label for="distTransferredBy">Transferred By / Volunteer <span>*</span></label>
+          <label for="distRemarks">Remarks / Notes</label>
           <input
-            id="distTransferredBy"
+            id="distRemarks"
             type="text"
-            name="transferredBy"
-            [(ngModel)]="distTransferForm.transferredBy"
-            placeholder="Enter volunteer or staff name (e.g., Madhan)"
-            required
+            name="remarks"
+            [(ngModel)]="distTransferForm.remarks"
+            placeholder="Optional delivery notes"
           />
-        </div>
-
-        <!-- Receiver / Destination -->
-        <div class="form-field">
-          <label for="distReceiver">Receiver / Destination <span>*</span></label>
-          <input
-            id="distReceiver"
-            type="text"
-            name="receiver"
-            [(ngModel)]="distTransferForm.receiver"
-            placeholder="Enter receiver name or distribution center"
-            required
-          />
-        </div>
-
-        <!-- Quantity -->
-        <div class="form-field">
-          <label for="distTransferQuantity">Quantity (PCS) <span>*</span></label>
-          <input
-            id="distTransferQuantity"
-            type="number"
-            name="quantity"
-            [(ngModel)]="distTransferForm.quantity"
-            min="1"
-            [max]="selectedDistTransferProduct?.quantity ?? 1"
-            step="1"
-            placeholder="Enter quantity"
-            required
-          />
-          <small class="field-help" *ngIf="selectedDistTransferProduct">
-            Maximum available to transfer: {{ selectedDistTransferProduct.quantity }} PCS
-          </small>
         </div>
 
         <!-- Form Actions -->
@@ -320,15 +428,9 @@
           <button
             type="submit"
             class="confirm-transfer-btn"
-            [disabled]="
-              distTransferNgForm.invalid ||
-              !selectedDistTransferProduct ||
-              !distTransferForm.quantity ||
-              distTransferForm.quantity < 1 ||
-              distTransferForm.quantity > (selectedDistTransferProduct?.quantity ?? 0)
-            "
+            [disabled]="distSubmitting || distTransferNgForm.invalid || !selectedDistTransferProduct"
           >
-            Confirm Transfer
+            {{ distSubmitting ? 'Saving...' : 'Confirm Distribution' }}
           </button>
         </div>
       </form>

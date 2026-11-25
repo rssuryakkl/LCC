@@ -1,22 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 
-import {
-  LccService,
-  LccTransferItem
-} from '../../services/lcc.service';
+import { LccService } from '../../services/lcc.service';
 import {
   DistributionService,
-  DistributionRecord
+  DistributionRecord,
+  DistributionStatus
 } from '../../services/distribution.service';
 import { ReportsService } from '../../services/reports.service';
-
-
-// =====================================================
-// Distribution Product
-// =====================================================
 
 interface DistributionProduct {
   id: any;
@@ -29,777 +22,328 @@ interface DistributionProduct {
   createdAt: string;
 }
 
-
-
-
 @Component({
   selector: 'app-distribution',
   standalone: true,
-
-  imports: [
-    CommonModule,
-    FormsModule
-  ],
-
+  imports: [CommonModule, FormsModule],
   templateUrl: './distribution.html',
   styleUrl: './distribution.css'
 })
 export class Distribution implements OnInit, OnDestroy {
-  private subscription?: Subscription;
-
-
-  // =====================================================
-  // MODAL
-  // =====================================================
+  private distSub?: Subscription;
+  private lccSub?: Subscription;
 
   showModal = false;
-
-
-  // =====================================================
-  // SEARCH
-  // =====================================================
-
+  submitting = false;
+  formError = '';
   searchText = '';
+  viewMode: 'box' | 'table' = 'table';
 
-
-  // =====================================================
-  // FORM DATA
-  // =====================================================
-
-  selectedVolunteer = '';
-
+  // Form fields
   selectedProduct = '';
-
-  receiverName = '';
-
+  transferredBy = '';
+  volunteerName = '';
+  volunteerContact = '';
+  distributionLocation = '';
   distributionQuantity: number | null = null;
-
   distributionDate = this.getToday();
-
-
-  // =====================================================
-  // PRODUCTS
-  // Products come from LCC Service
-  // =====================================================
+  remarks = '';
 
   products: DistributionProduct[] = [];
-
-
-  // =====================================================
-  // LOADING / ERROR
-  // =====================================================
-
   loadingProducts = false;
-
   productError = '';
-
-
-  // =====================================================
-  // DISTRIBUTION HISTORY
-  // =====================================================
-
   distributions: DistributionRecord[] = [];
 
-
-  // =====================================================
-  // CONSTRUCTOR
-  // =====================================================
+  readonly statusOptions: DistributionStatus[] = [
+    'Assigned',
+    'In Transit',
+    'Delivered',
+    'Cancelled'
+  ];
 
   constructor(
     private lccService: LccService,
     private distributionService: DistributionService,
-    private reportsService: ReportsService
+    private reportsService: ReportsService,
+    private cdr: ChangeDetectorRef
   ) {}
 
-
-  // =====================================================
-  // ON INIT
-  // =====================================================
-
   ngOnInit(): void {
-
-    this.loadLccProducts();
-
-    this.subscription = this.distributionService.records$.subscribe(records => {
-      this.distributions = records;
+    this.loadingProducts = true;
+    this.lccSub = this.lccService.items$.subscribe(lccItems => {
+      this.products = lccItems
+        .filter(item => Number(item.quantity) > 0)
+        .map(item => ({
+          id: item.id,
+          productId: item.productId,
+          name: item.name,
+          availableQty: Number(item.quantity) || 0,
+          location: item.location || 'LCC',
+          date: item.date || '',
+          switchedBy: item.switchedBy || '',
+          createdAt: item.createdAt || ''
+        }));
+      this.loadingProducts = false;
+      this.cdr.detectChanges();
     });
 
+    this.distSub = this.distributionService.records$.subscribe(records => {
+      this.distributions = records;
+      this.cdr.detectChanges();
+    });
+
+    this.lccService.fetchTransfers();
+    this.distributionService.fetchDistributions();
   }
 
   ngOnDestroy(): void {
-    this.subscription?.unsubscribe();
+    this.distSub?.unsubscribe();
+    this.lccSub?.unsubscribe();
   }
-
-
-  // =====================================================
-  // LOAD PRODUCTS FROM LCC
-  // =====================================================
-
-  loadLccProducts(): void {
-
-    this.loadingProducts = true;
-
-    this.productError = '';
-
-
-    try {
-
-      /*
-       * Your LccService is using localStorage.
-       *
-       * getItems() directly returns:
-       *
-       * LccTransferItem[]
-       */
-
-      const lccItems =
-        this.lccService.getItems();
-
-
-      /*
-       * Only products with quantity > 0
-       * will be shown in Distribution.
-       */
-
-      this.products = lccItems
-
-        .filter(
-          item =>
-            Number(item.quantity) > 0
-        )
-
-        .map(
-          item => ({
-
-            id: item.id,
-
-            productId:
-              item.productId,
-
-            name:
-              item.name,
-
-            availableQty:
-              Number(item.quantity) || 0,
-
-            location:
-              item.location ||
-              'LCC Building',
-
-            date:
-              item.date || '',
-
-            switchedBy:
-              item.switchedBy || '',
-
-            createdAt:
-              item.createdAt || ''
-
-          })
-        );
-
-
-      this.loadingProducts = false;
-
-    }
-    catch (error) {
-
-      console.error(
-        'Failed to load LCC products:',
-        error
-      );
-
-
-      this.products = [];
-
-
-      this.productError =
-        'Unable to load products from LCC.';
-
-
-      this.loadingProducts = false;
-
-    }
-
-  }
-
-
-  // =====================================================
-  // OPEN DISTRIBUTION MODAL
-  // =====================================================
 
   openDistributionModal(): void {
-    this.loadLccProducts();
+    this.lccService.fetchTransfers();
     this.resetForm();
     this.showModal = true;
   }
 
-
-  // =====================================================
-  // CLOSE MODAL
-  // =====================================================
-
   closeModal(): void {
-
     this.showModal = false;
-
+    this.formError = '';
   }
 
-
-  // =====================================================
-  // RESET FORM
-  // =====================================================
+  onProductSelect(): void {
+    const prod = this.selectedProductDetails;
+    if (prod && !this.distributionLocation) {
+      this.distributionLocation = prod.location || 'LCC';
+    }
+  }
 
   resetForm(): void {
-    this.selectedVolunteer = '';
-    this.selectedProduct = this.products.length > 0 ? String(this.products[0].id) : '';
-    this.receiverName = '';
+    const first = this.products.length > 0 ? this.products[0] : undefined;
+    this.selectedProduct = first ? String(first.id) : '';
+    this.transferredBy = '';
+    this.volunteerName = '';
+    this.volunteerContact = '';
+    this.distributionLocation = first?.location || '';
     this.distributionQuantity = null;
     this.distributionDate = this.getToday();
+    this.remarks = '';
+    this.formError = '';
   }
 
-
-  // =====================================================
-  // GET SELECTED PRODUCT
-  // =====================================================
-
-  get selectedProductDetails():
-    DistributionProduct | undefined {
-
+  get selectedProductDetails(): DistributionProduct | undefined {
     return this.products.find(
-      product =>
-        String(product.id) ===
-        String(this.selectedProduct)
+      product => String(product.id) === String(this.selectedProduct)
     );
-
   }
-
-
-  // =====================================================
-  // GET AVAILABLE QUANTITY
-  // =====================================================
 
   get availableQuantity(): number {
-
-    return (
-      this.selectedProductDetails
-        ?.availableQty ?? 0
-    );
-
+    return this.selectedProductDetails?.availableQty ?? 0;
   }
 
-
-  // =====================================================
-  // GET NEW BALANCE
-  // =====================================================
-
-  get newBalance(): number {
-
-    const product =
-      this.selectedProductDetails;
-
-
-    if (!product) {
-
-      return 0;
-
-    }
-
-
-    const quantity =
-      Number(
-        this.distributionQuantity
-      ) || 0;
-
-
-    return Math.max(
-      0,
-      product.availableQty - quantity
-    );
-
+  get remainingAvailableQuantity(): number {
+    const qty = Number(this.distributionQuantity) || 0;
+    return Math.max(0, this.availableQuantity - qty);
   }
-
-
-  // =====================================================
-  // STOCK PERCENTAGE
-  // =====================================================
-
-  get stockPercentage(): number {
-
-    const product =
-      this.selectedProductDetails;
-
-
-    if (!product) {
-
-      return 0;
-
-    }
-
-
-    /*
-     * Your current LccTransferItem does not
-     * contain totalQty.
-     *
-     * Therefore we simply show 100%
-     * for currently available stock.
-     */
-
-    return product.availableQty > 0
-      ? 100
-      : 0;
-
-  }
-
-
-  // =====================================================
-  // TOTAL DISTRIBUTIONS
-  // =====================================================
 
   get totalDistributions(): number {
-
     return this.distributions.length;
-
   }
-
-
-  // =====================================================
-  // TOTAL UNITS DISTRIBUTED
-  // =====================================================
 
   get lccToDistribution(): number {
-
-    return this.distributions.reduce(
-      (
-        total,
-        distribution
-      ) => {
-
-        return (
-          total +
-          Number(
-            distribution.quantity
-          )
-        );
-
-      },
-      0
-    );
-
-  }
-
-
-  // =====================================================
-  // TODAY DISTRIBUTION
-  // =====================================================
-
-  get todayDistribution(): number {
-
-    const today =
-      this.getToday();
-
-
     return this.distributions
-
-      .filter(
-        distribution =>
-          distribution.date === today
-      )
-
-      .reduce(
-        (
-          total,
-          distribution
-        ) => {
-
-          return (
-            total +
-            Number(
-              distribution.quantity
-            )
-          );
-
-        },
-        0
-      );
-
+      .filter(d => d.status !== 'Cancelled')
+      .reduce((total, d) => total + (Number(d.quantity) || 0), 0);
   }
 
+  get totalDelivered(): number {
+    return this.distributions
+      .filter(d => d.status === 'Delivered')
+      .reduce((total, d) => total + (Number(d.quantity) || 0), 0);
+  }
 
-  // =====================================================
-  // FILTER DISTRIBUTION HISTORY
-  // =====================================================
+  get suppliedVolunteers(): {
+    name: string;
+    quantity: number;
+    deliveries: number;
+    fastestMs: number;
+    fastestLabel: string;
+  }[] {
+    const map = new Map<
+      string,
+      { name: string; quantity: number; deliveries: number; fastestMs: number }
+    >();
 
-  get filteredDistributions():
-    DistributionRecord[] {
+    for (const d of this.distributions) {
+      if (d.status !== 'Delivered') continue;
+      const rawName = (d.volunteerName || '').trim();
+      if (!rawName) continue;
 
-    const search =
-      this.searchText
-        .toLowerCase()
-        .trim();
+      const startMs = d.createdAt ? new Date(d.createdAt).getTime() : 0;
+      const endRef = d.deliveredAt || d.updatedAt || d.createdAt;
+      const endMs = endRef ? new Date(endRef).getTime() : startMs;
+      const durationMs = startMs > 0 && endMs >= startMs ? endMs - startMs : 0;
 
-
-    if (!search) {
-
-      return this.distributions;
-
+      const key = rawName.toLowerCase();
+      const existing = map.get(key) || {
+        name: rawName,
+        quantity: 0,
+        deliveries: 0,
+        fastestMs: durationMs
+      };
+      existing.quantity += Number(d.quantity) || 0;
+      existing.deliveries += 1;
+      if (durationMs < existing.fastestMs) {
+        existing.fastestMs = durationMs;
+      }
+      map.set(key, existing);
     }
 
-
-    return this.distributions.filter(
-      distribution =>
-
-        distribution.id
-          .toLowerCase()
-          .includes(search)
-
-        ||
-
-        distribution.product
-          .toLowerCase()
-          .includes(search)
-
-        ||
-
-        distribution.volunteer
-          .toLowerCase()
-          .includes(search)
-
-        ||
-
-        distribution.receiver
-          .toLowerCase()
-          .includes(search)
-
-        ||
-
-        distribution.date
-          .toLowerCase()
-          .includes(search)
-
-        ||
-
-        distribution.status
-          .toLowerCase()
-          .includes(search)
-
-        ||
-
-        distribution.location
-          .toLowerCase()
-          .includes(search)
-
-    );
-
+    return Array.from(map.values())
+      .sort((a, b) => a.fastestMs - b.fastestMs || b.quantity - a.quantity)
+      .map(v => ({
+        ...v,
+        fastestLabel: this.formatDuration(v.fastestMs)
+      }));
   }
 
+  private formatDuration(ms: number): string {
+    const totalMinutes = Math.floor(ms / 60000);
+    if (totalMinutes < 1) return '< 1m';
+    if (totalMinutes < 60) return `${totalMinutes}m`;
+    const hours = Math.floor(totalMinutes / 60);
+    const mins = totalMinutes % 60;
+    if (hours < 24) return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+    const days = Math.floor(hours / 24);
+    const remHours = hours % 24;
+    return remHours > 0 ? `${days}d ${remHours}h` : `${days}d`;
+  }
 
-  // =====================================================
-  // CREATE DISTRIBUTION
-  // =====================================================
+  get filteredDistributions(): DistributionRecord[] {
+    const search = this.searchText.toLowerCase().trim();
+    if (!search) {
+      return this.distributions;
+    }
+
+    return this.distributions.filter(d =>
+      (d.id || '').toLowerCase().includes(search) ||
+      (d.productId || '').toLowerCase().includes(search) ||
+      (d.product || '').toLowerCase().includes(search) ||
+      (d.transferredBy || '').toLowerCase().includes(search) ||
+      (d.volunteerName || '').toLowerCase().includes(search) ||
+      (d.volunteerContact || '').toLowerCase().includes(search) ||
+      (d.receiver || '').toLowerCase().includes(search) ||
+      (d.location || '').toLowerCase().includes(search) ||
+      (d.date || '').toLowerCase().includes(search) ||
+      (d.status || '').toLowerCase().includes(search) ||
+      (d.remarks || '').toLowerCase().includes(search)
+    );
+  }
 
   createDistribution(): void {
-
-
-    // ---------------------------------------------------
-    // Validate Volunteer
-    // ---------------------------------------------------
-
-    if (
-      !this.selectedVolunteer.trim()
-    ) {
-
-      alert(
-        'Please enter volunteer name.'
-      );
-
-      return;
-
-    }
-
-
-    // ---------------------------------------------------
-    // Validate Product
-    // ---------------------------------------------------
-
-    if (!this.selectedProduct) {
-
-      alert(
-        'Please select a product from LCC.'
-      );
-
-      return;
-
-    }
-
-
-    // ---------------------------------------------------
-    // Validate Quantity
-    // ---------------------------------------------------
-
-    if (
-      this.distributionQuantity === null
-      ||
-      Number(
-        this.distributionQuantity
-      ) <= 0
-    ) {
-
-      alert(
-        'Please enter a valid quantity.'
-      );
-
-      return;
-
-    }
-
-
-    const quantity =
-      Number(
-        this.distributionQuantity
-      );
-
-
-    // ---------------------------------------------------
-    // Check Available Quantity
-    // ---------------------------------------------------
-
-    if (
-      quantity >
-      this.availableQuantity
-    ) {
-
-      alert(
-        `Only ${this.availableQuantity} units are available in LCC.`
-      );
-
-      return;
-
-    }
-
-
-    // ---------------------------------------------------
-    // Validate Receiver
-    // ---------------------------------------------------
-
-    if (
-      !this.receiverName.trim()
-    ) {
-
-      alert(
-        'Please enter receiver name.'
-      );
-
-      return;
-
-    }
-
-
-    // ---------------------------------------------------
-    // Validate Date
-    // ---------------------------------------------------
-
-    if (!this.distributionDate) {
-
-      alert(
-        'Please select distribution date.'
-      );
-
-      return;
-
-    }
-
-
-    // ---------------------------------------------------
-    // Get Selected Product
-    // ---------------------------------------------------
-
-    const product =
-      this.selectedProductDetails;
-
+    this.formError = '';
+    const product = this.selectedProductDetails;
 
     if (!product) {
-
-      alert(
-        'Selected product was not found.'
-      );
-
+      this.formError = 'Please select a product from LCC inventory.';
       return;
-
     }
 
+    const quantity = Number(this.distributionQuantity);
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      this.formError = 'Please enter a valid positive whole quantity.';
+      return;
+    }
 
-    // ---------------------------------------------------
-    // Calculate New LCC Balance
-    // ---------------------------------------------------
+    if (quantity > product.availableQty) {
+      this.formError = `Only ${product.availableQty} PCS available in LCC.`;
+      return;
+    }
 
-    const newBalance =
-      product.availableQty -
-      quantity;
+    const transferredBy = this.transferredBy.trim();
+    const volunteerName = this.volunteerName.trim();
+    const volunteerContact = this.volunteerContact.trim();
+    const contactDigits = volunteerContact.replace(/[\s\-+()]/g, '');
+    const location = this.distributionLocation.trim() || product.location || 'LCC';
+    const remarks = this.remarks.trim();
 
+    if (!this.distributionDate) {
+      this.formError = 'Please select the distribution date.';
+      return;
+    }
+    if (!transferredBy) {
+      this.formError = 'Please enter who transferred the stock (Transferred By).';
+      return;
+    }
+    if (!volunteerName) {
+      this.formError = 'Please enter the volunteer name.';
+      return;
+    }
+    if (!volunteerContact || !/^\d{10,15}$/.test(contactDigits)) {
+      this.formError = 'Please enter a valid 10 to 15 digit volunteer contact number.';
+      return;
+    }
 
-    // ---------------------------------------------------
-    // Create Updated LCC Item
-    // ---------------------------------------------------
-
-    const updatedLccItem:
-      LccTransferItem = {
-
-      id:
-        product.id,
-
-      productId:
-        product.productId,
-
-      name:
-        product.name,
-
-      quantity:
-        newBalance,
-
-      date:
-        product.date,
-
-      switchedBy:
-        product.switchedBy,
-
-      location:
-        product.location,
-
-      createdAt:
-        product.createdAt
-
-    };
-
-
-    // ---------------------------------------------------
-    // Update LCC Stock
-    // ---------------------------------------------------
-
-    try {
-      if (newBalance <= 0) {
-        this.lccService.deleteTransfer(product.id);
-      } else {
-        this.lccService.updateItem(updatedLccItem);
-      }
-
-
-      // -------------------------------------------------
-      // Create Distribution ID
-      // -------------------------------------------------
-
-      const newId =
-        `DIST-${String(
-          this.distributions.length + 1
-        ).padStart(
-          4,
-          '0'
-        )}`;
-
-
-      // -------------------------------------------------
-      // Create Distribution Record
-      // -------------------------------------------------
-
-      const newDistribution:
-        DistributionRecord = {
-
-        id:
-          newId,
-
-        product:
-          product.name,
-
-        quantity:
-          quantity,
-
-        volunteer:
-          this.selectedVolunteer.trim(),
-
-        receiver:
-          this.receiverName.trim(),
-
-        date:
-          this.distributionDate,
-
-        status:
-          'Assigned',
-
-        location:
-          product.location
-
-      };
-
-
-      // -------------------------------------------------
-      // Add Distribution History
-      // -------------------------------------------------
-
-      this.distributionService.addDistribution(
-        newDistribution
-      );
-
-
-      this.reportsService.recordEntry({
-        productId: product.productId || '',
+    this.submitting = true;
+    this.distributionService
+      .createDistribution({
+        productId: product.productId,
         productName: product.name,
-        eventType: 'STOCK_TRANSFERRED',
-        eventTitle: 'Transferred to Distribution',
-        quantityChange: -quantity,
-        previousStock: product.availableQty,
-        newStock: Math.max(0, newBalance),
-        location: product.location || 'LCC',
-        updatedBy: this.selectedVolunteer.trim(),
-        remarks: `Assigned to ${this.receiverName.trim()}`,
-        date: this.distributionDate
+        quantity,
+        transferredBy,
+        volunteerName,
+        volunteerContact,
+        location,
+        date: this.distributionDate,
+        remarks
+      })
+      .subscribe({
+        next: () => {
+          this.submitting = false;
+          this.lccService.fetchTransfers();
+          this.distributionService.fetchDistributions();
+          this.reportsService.fetchReportsFromBackend();
+          this.closeModal();
+          this.resetForm();
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          this.submitting = false;
+          this.formError =
+            err.error?.message || 'Failed to save distribution in database.';
+          this.cdr.detectChanges();
+        }
       });
-
-      // Reload Products
-      this.loadLccProducts();
-
-      // Close Modal
-      this.closeModal();
-
-      // Reset Form
-      this.resetForm();
-      // -------------------------------------------------
-
-      this.closeModal();
-
-
-      // -------------------------------------------------
-      // Reset Form
-      // -------------------------------------------------
-
-      this.resetForm();
-
-    }
-    catch (error) {
-
-      console.error(
-        'Failed to update LCC stock:',
-        error
-      );
-
-
-      alert(
-        'Failed to update LCC stock. Distribution was not created.'
-      );
-
-    }
-
   }
 
+  onStatusChange(record: DistributionRecord, status: DistributionStatus): void {
+    this.distributionService.updateStatus(record.id, status).subscribe({
+      error: err => {
+        console.error('Failed to update distribution status:', err);
+        this.distributionService.fetchDistributions();
+      }
+    });
+  }
 
-  // =====================================================
-  // GET TODAY
-  // =====================================================
+  getStatusClass(status: string): string {
+    switch (status) {
+      case 'In Transit':
+        return 'in-transit';
+      case 'Delivered':
+        return 'delivered';
+      case 'Cancelled':
+        return 'cancelled';
+      default:
+        return 'assigned';
+    }
+  }
 
   getToday(): string {
     const today = new Date();
-    const day = String(today.getDate()).padStart(2, '0');
-    const month = String(today.getMonth() + 1).padStart(2, '0');
     const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
   }
 }

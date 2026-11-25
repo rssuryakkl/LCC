@@ -1,25 +1,13 @@
 <div class="distribution-page">
 
-  <!-- =====================================================
-       PAGE HEADER
-  ====================================================== -->
-
+  <!-- PAGE HEADER -->
   <div class="page-header">
-
-   
-
     <div class="header-row">
-
       <div>
-
-        <h1>
-          Distribution
-        </h1>
-
+        <h1>Distribution</h1>
         <p class="page-description">
-  Manage product distribution to volunteers
-</p>
-
+          Manage product distribution from LCC with staff &amp; volunteer tracking
+        </p>
       </div>
 
       <button
@@ -29,324 +17,247 @@
       >
         New Distribution
       </button>
-
     </div>
-
   </div>
 
-
-  <!-- =====================================================
-       STATISTICS
-  ====================================================== -->
-
+  <!-- STATISTICS -->
   <div class="stats-grid">
-
-    <!-- Total Distributions -->
-
     <div class="stat-card">
-
-      <div class="stat-icon yellow">
-        📦
-      </div>
-
+      <div class="stat-icon yellow">📦</div>
       <div class="stat-content">
-
-        <span>
-          Total Distributions
-        </span>
-
-        <strong>
-          {{ totalDistributions }}
-        </strong>
-
-        <small>
-          All distributions
-        </small>
-
+        <span>Total Distributions</span>
+        <strong>{{ totalDistributions }}</strong>
+        <small>All Distributor</small>
       </div>
-
     </div>
 
-
-    <!-- LCC To Distribution -->
-
+    <!-- Supplied Volunteers (Fastest Delivery) -->
     <div class="stat-card">
+      <div class="stat-icon yellow">⚡</div>
+      <div class="stat-content stat-content-full">
+        <span>Fastest Supplied Volunteers</span>
 
-      <div class="stat-icon yellow">
-        🔄
+        <ng-container *ngIf="suppliedVolunteers.length > 0; else noSuppliedVols">
+          <div class="volunteer-supply-list">
+            <div class="volunteer-supply-row" *ngFor="let v of suppliedVolunteers">
+              <span class="vol-name">{{ v.name }}</span>
+              <span class="vol-count">{{ v.quantity }} PCS • {{ v.fastestLabel }}</span>
+            </div>
+          </div>
+          <small>Shortest delivery time • {{ suppliedVolunteers.length }} volunteer(s)</small>
+        </ng-container>
+
+        <ng-template #noSuppliedVols>
+          <strong>0</strong>
+          <small>Mark status "Delivered" to track</small>
+        </ng-template>
       </div>
-
-      <div class="stat-content">
-
-        <span>
-          LCC to Distribution
-        </span>
-
-        <strong>
-          {{ lccToDistribution }}
-        </strong>
-
-        <small>
-          Total units distributed
-        </small>
-
-      </div>
-
     </div>
 
-
-    <!-- Today Distribution -->
-
     <div class="stat-card">
-
-      <div class="stat-icon yellow">
-        📅
-      </div>
-
+      <div class="stat-icon yellow">🚚</div>
       <div class="stat-content">
-
-        <span>
-          Today Distribution
-        </span>
-
+        <span>Total Distributed</span>
         <strong>
-          {{ todayDistribution }}
+          {{ totalDelivered }} <span class="stat-divider">/ {{ lccToDistribution }}</span>
         </strong>
-
-        <small>
-          Units distributed today
-        </small>
-
+        <small>Delivered / Total units outed</small>
       </div>
-
     </div>
-
   </div>
 
-
-  <!-- =====================================================
-       DISTRIBUTION HISTORY
-  ====================================================== -->
-
+  <!-- DISTRIBUTION HISTORY -->
   <div class="history-card">
-
     <div class="history-header">
-
       <div>
-
-        <h2>
-          Distribution History
-        </h2>
-
-        <p>
-          Track all product distributions.
-        </p>
-
+        <h2>Distribution History</h2>
+        <p>Track all product distributions, volunteers, and delivery status.</p>
       </div>
 
+      <div class="history-controls">
+        <div class="search-box">
+          <input
+            type="text"
+            placeholder="Search product, volunteer, contact, transferred by..."
+            [(ngModel)]="searchText"
+          />
+        </div>
 
-      <!-- Search -->
-
-      <div class="search-box">
-
-        <input
-          type="text"
-          placeholder="Search distribution..."
-          [(ngModel)]="searchText"
-        />
-
+        <div class="view-toggle" role="group" aria-label="View mode">
+          <button
+            type="button"
+            class="view-toggle-btn"
+            [class.active]="viewMode === 'box'"
+            (click)="viewMode = 'box'"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+            Box View
+          </button>
+          <button
+            type="button"
+            class="view-toggle-btn"
+            [class.active]="viewMode === 'table'"
+            (click)="viewMode = 'table'"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18"></path>
+              <path d="M3 12h18"></path>
+              <path d="M3 18h18"></path>
+            </svg>
+            Table View
+          </button>
+        </div>
       </div>
-
     </div>
 
-
-    <!-- ===================================================
-         TABLE
-    ==================================================== -->
-
-    <div class="table-container">
-
+    <!-- TABLE VIEW -->
+    <div class="table-container" *ngIf="viewMode === 'table'">
       <table>
-
         <thead>
-
           <tr>
-
-            <th>
-              Distribution ID
-            </th>
-
-            <th>
-              Product
-            </th>
-
-            <th>
-              Qty
-            </th>
-
-            <th>
-              Volunteer
-            </th>
-
-            <th>
-              Receiver
-            </th>
-
-            <th>
-              Location
-            </th>
-
-            <th>
-              Date
-            </th>
-
-            <th>
-              Status
-            </th>
-
+            <th>Distribution ID</th>
+            <th>Product</th>
+            <th>Qty</th>
+            <th>Transferred By</th>
+            <th>Volunteer</th>
+            <th>Volunteer Contact</th>
+            <th>Location</th>
+            <th>Date</th>
+            <th>Status</th>
           </tr>
-
         </thead>
 
-
         <tbody>
-
-          <!-- Distribution Rows -->
-
-          <tr
-            *ngFor="
-              let distribution of filteredDistributions
-            "
-          >
-
-            <!-- Distribution ID -->
-
+          <tr *ngFor="let distribution of filteredDistributions">
             <td>
-
-              <strong class="distribution-id">
-                {{ distribution.id }}
-              </strong>
-
+              <strong class="distribution-id">{{ distribution.id }}</strong>
             </td>
 
-
-            <!-- Product -->
-
             <td>
-              {{ distribution.product }}
+              <div class="product-cell">
+                <span class="product-id-tag" *ngIf="distribution.productId">{{ distribution.productId }}</span>
+                <span>{{ distribution.product }}</span>
+              </div>
             </td>
 
-
-            <!-- Quantity -->
-
             <td>
-
-              <strong>
-                {{ distribution.quantity }}
-              </strong>
-
+              <strong>{{ distribution.quantity }}</strong>
             </td>
 
+            <td>{{ distribution.transferredBy }}</td>
 
-            <!-- Volunteer -->
+            <td>{{ distribution.volunteerName }}</td>
 
             <td>
-              {{ distribution.volunteer }}
+              <span class="contact-pill">{{ distribution.volunteerContact }}</span>
             </td>
 
+            <td>{{ distribution.location }}</td>
 
-            <!-- Receiver -->
-
-            <td>
-              {{ distribution.receiver }}
-            </td>
-
-
-            <!-- Location -->
+            <td>{{ distribution.date }}</td>
 
             <td>
-              {{ distribution.location }}
-            </td>
-
-
-            <!-- Date -->
-
-            <td>
-              {{ distribution.date }}
-            </td>
-
-
-            <!-- Status -->
-
-            <td>
-
-              <span
-                class="status-badge assigned"
+              <select
+                class="status-select"
+                [ngClass]="getStatusClass(distribution.status)"
+                [ngModel]="distribution.status"
+                (ngModelChange)="onStatusChange(distribution, $event)"
+                aria-label="Distribution status"
               >
-                {{ distribution.status }}
-              </span>
-
+                <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
+              </select>
             </td>
-
           </tr>
 
-
-          <!-- =================================================
-               NO DATA
-          ================================================== -->
-
-          <tr
-            *ngIf="
-              filteredDistributions.length === 0
-            "
-          >
-
-            <td
-              colspan="8"
-              class="no-data"
-            >
-
-              <!-- Search Result Empty -->
-
-              <span
-                *ngIf="
-                  searchText.trim();
-                  else noDistributionData
-                "
-              >
-
-                No distributions found for
-                "{{ searchText }}"
-
+          <tr *ngIf="filteredDistributions.length === 0">
+            <td colspan="9" class="no-data">
+              <span *ngIf="searchText.trim(); else noDistributionData">
+                No distributions found for "{{ searchText }}"
               </span>
 
-
-              <!-- No Distribution Records -->
-
-              <ng-template
-                #noDistributionData
-              >
-
+              <ng-template #noDistributionData>
                 No distribution records available.
-
               </ng-template>
-
             </td>
-
           </tr>
-
         </tbody>
-
       </table>
-
     </div>
 
+    <!-- BOX / CARD VIEW -->
+    <div *ngIf="viewMode === 'box'" class="box-view-wrapper">
+      <div class="dist-grid" *ngIf="filteredDistributions.length > 0; else emptyDistBox">
+        <article class="dist-card" *ngFor="let distribution of filteredDistributions">
+          <div class="dist-card-top">
+            <strong class="distribution-id">{{ distribution.id }}</strong>
+            <select
+              class="status-select"
+              [ngClass]="getStatusClass(distribution.status)"
+              [ngModel]="distribution.status"
+              (ngModelChange)="onStatusChange(distribution, $event)"
+              aria-label="Distribution status"
+            >
+              <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
+            </select>
+          </div>
+
+          <div class="dist-card-title">
+            <span class="product-id-tag" *ngIf="distribution.productId">{{ distribution.productId }}</span>
+            <h3>{{ distribution.product }}</h3>
+          </div>
+
+          <div class="dist-card-rows">
+            <p>
+              <strong>Quantity:</strong>
+              <span class="dist-qty-highlight">{{ distribution.quantity }} PCS</span>
+            </p>
+            <p>
+              <strong>Transferred By:</strong>
+              <span>{{ distribution.transferredBy }}</span>
+            </p>
+            <p>
+              <strong>Volunteer:</strong>
+              <span>{{ distribution.volunteerName }}</span>
+            </p>
+            <p>
+              <strong>Contact:</strong>
+              <span class="contact-pill">{{ distribution.volunteerContact }}</span>
+            </p>
+            <p>
+              <strong>Location:</strong>
+              <span>{{ distribution.location }}</span>
+            </p>
+            <p>
+              <strong>Date:</strong>
+              <span>{{ distribution.date }}</span>
+            </p>
+            <p *ngIf="distribution.remarks">
+              <strong>Remarks:</strong>
+              <span>{{ distribution.remarks }}</span>
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <ng-template #emptyDistBox>
+        <div class="empty-box-state">
+          <span *ngIf="searchText.trim(); else noBoxData">
+            No distributions found for "{{ searchText }}"
+          </span>
+          <ng-template #noBoxData>
+            No distribution records available.
+          </ng-template>
+        </div>
+      </ng-template>
+    </div>
   </div>
 
-
-  <!-- =====================================================
-       NEW DISTRIBUTION / TRANSFER MODAL
-  ====================================================== -->
+  <!-- NEW DISTRIBUTION / TRANSFER MODAL -->
   <div
     class="modal-overlay transfer-overlay"
     *ngIf="showModal"
@@ -359,11 +270,10 @@
       aria-labelledby="distModalTitle"
       (click)="$event.stopPropagation()"
     >
-      <!-- Modal Header -->
       <div class="transfer-header">
         <div>
           <h2 id="distModalTitle">Switch Stock to Distribution</h2>
-          <p>Transfer products from LCC to Distribution inventory.</p>
+          <p>Transfer products from LCC inventory and assign volunteer details.</p>
         </div>
 
         <button
@@ -376,123 +286,161 @@
         </button>
       </div>
 
-      <!-- Transfer Form -->
       <form
         class="transfer-form"
         #newDistForm="ngForm"
         (ngSubmit)="createDistribution()"
       >
-        <!-- Product ID Dropdown -->
-        <div class="form-field">
-          <label for="distProductId">
-            Product ID <span>*</span>
-          </label>
-
-          <select
-            id="distProductId"
-            name="distProductId"
-            [(ngModel)]="selectedProduct"
-            required
-          >
-            <option value="" disabled>Select Product ID</option>
-            <option
-              *ngFor="let product of products"
-              [value]="product.id"
-            >
-              {{ product.productId + " - " + product.name }}
-            </option>
-          </select>
+        <div class="form-error-banner" *ngIf="formError">
+          {{ formError }}
         </div>
 
-        <!-- Product Name Dropdown -->
-        <div class="form-field">
-          <label for="distProductName">
-            Product Name <span>*</span>
-          </label>
-
-          <select
-            id="distProductName"
-            name="distProductName"
-            [(ngModel)]="selectedProduct"
-            required
-          >
-            <option value="" disabled>Select Product Name</option>
-            <option
-              *ngFor="let product of products"
-              [value]="product.id"
+        <div class="form-row-2">
+          <!-- Product ID Dropdown -->
+          <div class="form-field">
+            <label for="distProductId">Product ID <span>*</span></label>
+            <select
+              id="distProductId"
+              name="distProductId"
+              [(ngModel)]="selectedProduct"
+              (ngModelChange)="onProductSelect()"
+              required
             >
-              {{ product.name + " - " + product.productId }}
-            </option>
-          </select>
+              <option value="" disabled>Select Product ID</option>
+              <option *ngFor="let product of products" [value]="product.id">
+                {{ product.productId + " - " + product.name }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Product Name Dropdown -->
+          <div class="form-field">
+            <label for="distProductName">Product Name <span>*</span></label>
+            <select
+              id="distProductName"
+              name="distProductName"
+              [(ngModel)]="selectedProduct"
+              (ngModelChange)="onProductSelect()"
+              required
+            >
+              <option value="" disabled>Select Product Name</option>
+              <option *ngFor="let product of products" [value]="product.id">
+                {{ product.name + " - " + product.productId }}
+              </option>
+            </select>
+          </div>
         </div>
 
         <!-- Available Stock Banner -->
         <div class="available-stock-banner" *ngIf="selectedProductDetails">
           <div class="stock-info-item">
             <span class="stock-info-label">Available LCC Stock</span>
-            <strong class="stock-info-value">{{ availableQuantity }} PCS</strong>
+            <strong class="stock-info-value">{{ remainingAvailableQuantity }} PCS</strong>
           </div>
           <div class="stock-info-item">
-            <span class="stock-info-label">Warehouse / LCC Location</span>
-            <strong class="stock-info-value">{{ selectedProductDetails.location || 'Vadalur' }}</strong>
+            <span class="stock-info-label">LCC Source Location</span>
+            <strong class="stock-info-value">{{ selectedProductDetails.location || 'LCC' }}</strong>
           </div>
         </div>
 
-        <!-- Date -->
-        <div class="form-field">
-          <label for="distDate">Date <span>*</span></label>
-          <input
-            id="distDate"
-            type="date"
-            name="distributionDate"
-            [(ngModel)]="distributionDate"
-            required
-          />
+        <div class="form-row-2">
+          <!-- Date -->
+          <div class="form-field">
+            <label for="distDate">Distribution Date <span>*</span></label>
+            <input
+              id="distDate"
+              type="date"
+              name="distributionDate"
+              [(ngModel)]="distributionDate"
+              required
+            />
+          </div>
+
+          <!-- Quantity (PCS) -->
+          <div class="form-field">
+            <label for="distQty">Quantity (PCS) <span>*</span></label>
+            <input
+              id="distQty"
+              type="number"
+              name="distributionQuantity"
+              [(ngModel)]="distributionQuantity"
+              min="1"
+              [max]="availableQuantity"
+              step="1"
+              placeholder="Enter quantity"
+              required
+            />
+            <small class="field-help" *ngIf="selectedProductDetails">
+              Maximum available to transfer: {{ remainingAvailableQuantity }} PCS
+            </small>
+          </div>
         </div>
 
-        <!-- Transferred By / Volunteer -->
+        <div class="form-row-2">
+          <!-- Transferred By -->
+          <div class="form-field">
+            <label for="distTransferredBy">Transferred By <span>*</span></label>
+            <input
+              id="distTransferredBy"
+              type="text"
+              name="transferredBy"
+              [(ngModel)]="transferredBy"
+              placeholder="Staff / LCC incharge name"
+              required
+            />
+          </div>
+
+          <!-- Volunteer Name -->
+          <div class="form-field">
+            <label for="distVolunteerName">Volunteer Name <span>*</span></label>
+            <input
+              id="distVolunteerName"
+              type="text"
+              name="volunteerName"
+              [(ngModel)]="volunteerName"
+              placeholder="Enter volunteer name"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <!-- Volunteer Contact Number -->
+          <div class="form-field">
+            <label for="distVolunteerContact">Volunteer Contact Number <span>*</span></label>
+            <input
+              id="distVolunteerContact"
+              type="tel"
+              name="volunteerContact"
+              [(ngModel)]="volunteerContact"
+              placeholder="e.g. 9876543210"
+              required
+            />
+          </div>
+
+          <!-- Distribution Location -->
+          <div class="form-field">
+            <label for="distLocation">Distribution Location</label>
+            <input
+              id="distLocation"
+              type="text"
+              name="distributionLocation"
+              [(ngModel)]="distributionLocation"
+              placeholder="e.g. Vadalur"
+            />
+          </div>
+        </div>
+
+        <!-- Remarks -->
         <div class="form-field">
-          <label for="distVolunteer">Transferred By / Volunteer <span>*</span></label>
+          <label for="distRemarks">Remarks / Notes</label>
           <input
-            id="distVolunteer"
+            id="distRemarks"
             type="text"
-            name="selectedVolunteer"
-            [(ngModel)]="selectedVolunteer"
-            placeholder="Enter volunteer or staff name (e.g., Madhan)"
-            required
+            name="remarks"
+            [(ngModel)]="remarks"
+            placeholder="Optional delivery notes"
           />
-        </div>
-
-        <!-- Receiver / Destination -->
-        <div class="form-field">
-          <label for="distReceiver">Receiver / Destination <span>*</span></label>
-          <input
-            id="distReceiver"
-            type="text"
-            name="receiverName"
-            [(ngModel)]="receiverName"
-            placeholder="Enter receiver name or distribution center"
-            required
-          />
-        </div>
-
-        <!-- Quantity (PCS) -->
-        <div class="form-field">
-          <label for="distQty">Quantity (PCS) <span>*</span></label>
-          <input
-            id="distQty"
-            type="number"
-            name="distributionQuantity"
-            [(ngModel)]="distributionQuantity"
-            min="1"
-            [max]="availableQuantity"
-            step="1"
-            placeholder="Enter quantity"
-            required
-          />
-          <small class="field-help" *ngIf="selectedProductDetails">
-            Maximum available to transfer: {{ availableQuantity }} PCS
-          </small>
         </div>
 
         <!-- Form Actions -->
@@ -508,20 +456,12 @@
           <button
             type="submit"
             class="confirm-transfer-btn"
-            [disabled]="
-              newDistForm.invalid ||
-              !selectedProduct ||
-              !distributionQuantity ||
-              distributionQuantity < 1 ||
-              distributionQuantity > availableQuantity
-            "
+            [disabled]="submitting || newDistForm.invalid || !selectedProduct"
           >
-            Confirm Transfer
+            {{ submitting ? 'Saving...' : 'Confirm Distribution' }}
           </button>
         </div>
       </form>
     </section>
   </div>
-
-
 </div>

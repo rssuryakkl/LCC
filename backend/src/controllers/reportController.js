@@ -38,6 +38,16 @@ const generateRecordId = async () => {
   return `RPT-${String(count + 1).padStart(4, '0')}-${random}`;
 };
 
+const findRecentDuplicate = async (productId, eventType, quantityChange) => {
+  const threeSecondsAgo = Date.now() - 3000;
+  return Report.findOne({
+    productId: String(productId || 'N/A').toUpperCase().trim(),
+    eventType: eventType || 'PRODUCT_UPDATED',
+    quantityChange: Number(quantityChange) || 0,
+    timestamp: { $gte: threeSecondsAgo }
+  });
+};
+
 /**
  * Programmatic helper to record a report entry directly to MongoDB
  */
@@ -58,13 +68,7 @@ const recordReportEntry = async ({
 }) => {
   try {
     // Avoid double recording if identical entry was created within the last 3 seconds
-    const threeSecondsAgo = Date.now() - 3000;
-    const duplicate = await Report.findOne({
-      productId: String(productId || 'N/A').toUpperCase(),
-      eventType: eventType || 'PRODUCT_UPDATED',
-      quantityChange: Number(quantityChange) || 0,
-      timestamp: { $gte: threeSecondsAgo }
-    });
+    const duplicate = await findRecentDuplicate(productId, eventType, quantityChange);
     if (duplicate) {
       return duplicate;
     }
@@ -232,6 +236,15 @@ const createReport = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Product ID and Product Name are required'
+      });
+    }
+
+    const duplicate = await findRecentDuplicate(productId, eventType, quantityChange);
+    if (duplicate) {
+      return res.status(200).json({
+        success: true,
+        message: 'Duplicate report entry ignored',
+        report: duplicate
       });
     }
 

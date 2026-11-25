@@ -188,10 +188,11 @@ export class ReportsService {
     const updated = [newRecord, ...this.recordsSubject.value];
     this.saveRecords(updated);
 
-    // Save asynchronously to backend MongoDB
-    this.http.post<{ success: boolean; report: any }>(this.baseUrl, newRecord).subscribe({
-      next: (res) => {
-        // Successfully persisted to MongoDB
+    // Save asynchronously to backend MongoDB (let backend assign authoritative recordId)
+    const { id: _clientId, ...payload } = newRecord;
+    this.http.post<{ success: boolean; report: any }>(this.baseUrl, payload).subscribe({
+      next: () => {
+        this.fetchReportsFromBackend();
       },
       error: (err) => {
         console.error('Failed to persist report entry to backend MongoDB:', err);

@@ -1,0 +1,79 @@
+const mongoose = require('mongoose');
+
+const distributionSchema = new mongoose.Schema(
+  {
+    distributionId: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      index: true
+    },
+    productId: {
+      type: String,
+      required: true,
+      trim: true,
+      uppercase: true,
+      index: true
+    },
+    productName: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    quantity: {
+      type: Number,
+      required: true,
+      min: 1
+    },
+    transferredBy: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    volunteerName: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    volunteerContact: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    receiver: {
+      type: String,
+      default: '',
+      trim: true
+    },
+    location: {
+      type: String,
+      default: 'LCC',
+      trim: true
+    },
+    date: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    status: {
+      type: String,
+      enum: ['Assigned', 'In Transit', 'Delivered', 'Cancelled'],
+      default: 'Assigned'
+    },
+    deliveredAt: {
+      type: Date,
+      default: null
+    },
+    remarks: {
+      type: String,
+      default: '',
+      trim: true
+    }
+  },
+  {
+    timestamps: true
+  }
+);
+
+module.exports = mongoose.model('Distribution', distributionSchema);

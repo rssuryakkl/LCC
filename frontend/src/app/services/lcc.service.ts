@@ -41,8 +41,7 @@ export class LccService {
             location: t.location || 'LCC',
             createdAt: t.createdAt || new Date().toISOString()
           }));
-          const merged = this.deduplicateItems([...loaded, ...this.itemsSubject.value]);
-          this.itemsSubject.next(merged);
+          this.itemsSubject.next(this.deduplicateItems(loaded));
         }
       },
       error: (err) => {

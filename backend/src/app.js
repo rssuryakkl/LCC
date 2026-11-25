@@ -53,6 +53,10 @@ app.use('/api/reports', reportRoutes);
 const dashboardRoutes = require('./routes/dashboardRoutes');
 app.use('/api/dashboard', dashboardRoutes);
 
+// Distribution Routes (LCC to Distribution transfers, volunteer details & history)
+const distributionRoutes = require('./routes/distributionRoutes');
+app.use('/api/distributions', distributionRoutes);
+
 // [FUTURE FLAG]: Member / Staff directory backend can be enabled here when needed in the future:
 // const memberRoutes = require('./routes/memberRoutes');
 // app.use('/api/members', memberRoutes);

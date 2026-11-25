@@ -74,6 +74,7 @@ export class Products implements OnInit {
   ];
 
   searchText = '';
+  viewMode: 'box' | 'table' = 'box';
   showForm = false;
   showTransferForm = false;
   showReceiveStockModal = false;
@@ -377,30 +378,11 @@ export class Products implements OnInit {
       next: (res) => {
         this.loadProducts();
 
-        // Add transfer record to LCC
-        this.lccService.addTransfer({
-          productId: product.productId || '',
-          name: product.name,
-          quantity,
-          date: this.transferForm.date,
-          switchedBy,
-          location: product.location || 'Not assigned'
-        });
+        // Sync LCC transfers from MongoDB
+        this.lccService.fetchTransfers();
 
-        // Record every transfer in Reports line-by-line
-        this.reportsService.recordEntry({
-          productId: product.productId || '',
-          productName: product.name,
-          eventType: 'STOCK_TRANSFERRED',
-          eventTitle: 'Stock Transferred to LCC',
-          quantityChange: -quantity,
-          previousStock: product.quantity,
-          newStock: product.quantity - quantity,
-          location: product.location || 'Not assigned',
-          updatedBy: switchedBy,
-          remarks: `Transferred to LCC inventory`,
-          date: this.transferForm.date
-        });
+        // Backend already records STOCK_TRANSFERRED in MongoDB; sync reports state
+        this.reportsService.fetchReportsFromBackend();
 
         const remStock = product.quantity - quantity;
         this.closeTransferForm();
@@ -694,19 +676,8 @@ export class Products implements OnInit {
             this.productNames = [...this.productNames, name];
           }
 
-          this.reportsService.recordEntry({
-            productId,
-            productName: name,
-            eventType: 'PRODUCT_UPDATED',
-            eventTitle: 'Product Updated',
-            quantityChange: quantity - prevStock,
-            previousStock: prevStock,
-            newStock: quantity,
-            location,
-            updatedBy,
-            remarks: `Updated by ${updatedBy}`,
-            date: this.productForm.receivedDate
-          });
+          // Backend already records PRODUCT_UPDATED in MongoDB; sync reports state
+          this.reportsService.fetchReportsFromBackend();
 
           this.closeForm();
 
@@ -750,19 +721,8 @@ export class Products implements OnInit {
       next: (res) => {
         this.loadProducts();
 
-        this.reportsService.recordEntry({
-          productId,
-          productName: name,
-          eventType: 'PRODUCT_ADDED',
-          eventTitle: 'Product Added',
-          quantityChange: quantity,
-          previousStock: 0,
-          newStock: quantity,
-          location,
-          updatedBy,
-          remarks: this.productForm.sponsorName ? `Sponsor: ${this.productForm.sponsorName} • Added by ${updatedBy}` : `Added by ${updatedBy}`,
-          date: this.productForm.receivedDate
-        });
+        // Backend already records PRODUCT_ADDED in MongoDB; sync reports state
+        this.reportsService.fetchReportsFromBackend();
 
         this.closeForm();
 
@@ -873,20 +833,8 @@ export class Products implements OnInit {
         this.loadProducts();
         this.closeReceiveStock();
 
-        // Record every stock received in Reports line-by-line
-        this.reportsService.recordEntry({
-          productId: prod.productId,
-          productName: prod.name,
-          eventType: 'STOCK_RECEIVED',
-          eventTitle: 'Stock Received',
-          quantityChange: qty,
-          previousStock: previousQty,
-          newStock: newQty,
-          location: prod.location,
-          updatedBy: updatedBy,
-          remarks: `Stock updated (+${qty} PCS)`,
-          date: this.receiveStockForm.date
-        });
+        // Backend already records STOCK_RECEIVED in MongoDB; sync reports state
+        this.reportsService.fetchReportsFromBackend();
 
         this.showSuccess(
           'Stock Updated Successfully!',
@@ -929,21 +877,8 @@ export class Products implements OnInit {
         this.productService.deleteProduct(targetId).subscribe({
           next: () => {
             this.loadProducts();
-            if (product) {
-              // Record product deletion in Reports line-by-line
-              this.reportsService.recordEntry({
-                productId: product.productId,
-                productName: product.name,
-                eventType: 'PRODUCT_DELETED',
-                eventTitle: 'Product Deleted',
-                quantityChange: -product.quantity,
-                previousStock: product.quantity,
-                newStock: 0,
-                location: product.location,
-                updatedBy: 'Admin',
-                remarks: 'Product removed from warehouse inventory'
-              });
-            }
+            // Backend already records PRODUCT_DELETED in MongoDB; sync reports state
+            this.reportsService.fetchReportsFromBackend();
             this.showSuccess('Product Deleted', `${name} was removed from warehouse products.`);
             this.cdr.detectChanges();
           },

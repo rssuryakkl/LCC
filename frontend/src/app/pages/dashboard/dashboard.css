@@ -50,18 +50,11 @@
 
 /* Introduction */
 .page-intro {
-  padding: 36px 0 28px;
-}
-
-.eyebrow {
-  color: #c39500;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 3px;
+  padding: 22px 0 24px;
 }
 
 .page-intro h1 {
-  margin: 8px 0;
+  margin: 0 0 8px;
   font-size: clamp(28px, 3vw, 42px);
   letter-spacing: -1px;
   color: #222d3d;
@@ -262,7 +255,7 @@
 
 .panel {
   min-width: 0;
-  padding: 26px;
+  padding: 24px 26px 20px;
   background: #fff;
   border: 1px solid #eeece5;
   border-radius: 18px;
@@ -303,6 +296,11 @@
 }
 
 /* Chart */
+.chart-panel {
+  display: flex;
+  flex-direction: column;
+}
+
 .chart-legend {
   display: flex;
   gap: 20px;
@@ -335,7 +333,7 @@
 .chart {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
-  height: 220px;
+  height: 195px;
 }
 
 .chart-y-axis {
@@ -419,18 +417,49 @@
 .chart-footer {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
-  padding-top: 18px;
-  margin-top: 10px;
+  padding-top: 14px;
+  margin-top: auto;
   border-top: 1px solid #f0eee8;
   color: #89919c;
   font-size: 12px;
 }
 
 /* Recent activity */
+.activity-panel {
+  display: flex;
+  flex-direction: column;
+}
+
 .activity-list {
   display: flex;
   flex-direction: column;
+  flex: 1;
+  justify-content: flex-start;
+  margin-bottom: 14px;
+}
+
+.activity-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 14px;
+  margin-top: auto;
+  border-top: 1px solid #f0eee8;
+  color: #89919c;
+  font-size: 12px;
+}
+
+.view-all-link {
+  color: #b45309;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.view-all-link:hover {
+  text-decoration: underline;
 }
 
 .activity-item {

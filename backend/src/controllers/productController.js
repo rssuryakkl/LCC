@@ -413,6 +413,8 @@ const moveToLcc = async (req, res) => {
     product.quantity -= transferQty;
     await product.save();
 
+    const todayDate = new Date().toISOString().split('T')[0];
+
     // Automatically record in reports history
     await recordReportEntry({
       productId: product.productId,
@@ -428,7 +430,6 @@ const moveToLcc = async (req, res) => {
       date: date || todayDate
     });
 
-    const todayDate = new Date().toISOString().split('T')[0];
     const transferRecord = new LccTransfer({
       productId: product.productId,
       name: product.name,

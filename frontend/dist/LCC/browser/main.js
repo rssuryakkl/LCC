@@ -5,11 +5,11 @@ import {
   RouterOutlet,
   bootstrapApplication,
   provideRouter
-} from "./chunk-COJXPTP5.js";
+} from "./chunk-TXFOI47Q.js";
 import {
   HttpClient,
   provideHttpClient
-} from "./chunk-6RRYQ5VV.js";
+} from "./chunk-GW7XJYIL.js";
 import {
   CheckboxControlValueAccessor,
   DefaultValueAccessor,
@@ -21,7 +21,7 @@ import {
   NgModel,
   RequiredValidator,
   ɵNgNoValidate
-} from "./chunk-PXEA3Q4X.js";
+} from "./chunk-BUBLV7PM.js";
 import {
   ChangeDetectorRef,
   CommonModule,
@@ -61,7 +61,7 @@ import {
   ɵɵtwoWayBindingSet,
   ɵɵtwoWayListener,
   ɵɵtwoWayProperty
-} from "./chunk-ZK3G55GN.js";
+} from "./chunk-H476WRJM.js";
 
 // src/app/services/auth.service.ts
 var AuthService = class _AuthService {
@@ -929,460 +929,460 @@ var LoginComponent = class _LoginComponent {
 (() => {
   (typeof ngDevMode === "undefined" || ngDevMode) && setClassMetadata(LoginComponent, [{
     type: Component,
-    args: [{ selector: "app-login", standalone: true, imports: [FormsModule, CommonModule], template: `<div class="page">
-
-  
-<!-- \u0BAE\u0B9E\u0BCD\u0B9A\u0BB3\u0BCD \u0BA8\u0BBF\u0BB1 \u0BAE\u0BC1\u0BB4\u0BC1 Header -->
-<header class="site-header">
-
-  <div class="header-brand">
-    <img src="/asset/logo.png" alt="Sanmarkkam Logo">
-
-    <div>
-      <h1>Sanmarkkam<span>.org</span></h1>
-      <p> \u2022Share &nbsp; \u2022 Support  &nbsp; \u2022 Build a Better Tomorrow</p>
-    </div>
-  </div>
-
-  <div class="header-badge">
-    <img src="/asset/logo111.png" alt="Logo">
-
-    <div>
-      <strong>Give With Love</strong> 
-      <hr>
-      <strong>change A Life</strong>
-    </div>
-  </div>
-
-</header>
-
-  <!-- ================= LEFT SIDE (BRAND & HERO) ================= -->
-  <div class="content-layout">
-     <section class="left">
-
-    <!-- Decorative dots -->
-    <div class="dots" aria-hidden="true">
-      <i></i><i></i><i></i>
-      <i></i><i></i><i></i>
-      <i></i><i></i><i></i>
-    </div>
-    
-
-    <!-- Message Content -->
-    <div class="message">
-      <h2>
-        Your Kindness<br>
-        Creates <span>Change</span>
-      </h2>
-
-      <div class="impact-tags">
-        <span class="impact-tag"><b>\u2022</b> Together</span>
-        <span class="impact-tag"><b>\u2022</b> support</span>
-        <span class="impact-tag"><b>\u2022</b> Spread Hope</span>
-        <span class="impact-tag"><b>\u2022</b> Your Gift</span>
-      </div>
-    </div>
-
-    <!-- Image Slider -->
-    <div class="photo-slider">
-      <div
-        class="slides-track"
-        [style.transform]="'translateX(-' + (currentSlide * 100) + '%)'">
-        <div
-          class="slide"
-          *ngFor="let image of images; let i = index">
-          <img
-            [src]="image"
-            alt="Helping person">
-        </div>
-      </div>
-
-      <div class="wave"></div>
-
-      <div class="slider-dots">
-        <button
-          *ngFor="let image of images; let i = index"
-          type="button"
-          [class.active]="currentSlide === i"
-          (click)="goToSlide(i)"
-          [attr.aria-label]="'Slide ' + (i + 1)">
-        </button>
-      </div>
-    </div>
-
-  </section>
-
-  <!-- ================= RIGHT SIDE (AUTH FORM) ================= -->
-  <section class="right">
-
-    <div class="right-container">
-
-      
-
-      <!-- Login Card -->
-      <div class="card">
-
-        <div class="welcome">
-          WELCOME BACK
-        </div>
-
-        <h2>Sign In</h2>
-
-        <p class="desc">
-          Enter your username and password to continue
-        </p>
-
-        <form (ngSubmit)="loginUser()">
-          <!-- Success Banner -->
-          <div class="login-success-banner" *ngIf="successMessage">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-              <polyline points="22 4 12 14.01 9 11.01"></polyline>
-            </svg>
-            <span>{{ successMessage }}</span>
-          </div>
-
-          <!-- Error Banner -->
-          <div class="login-error-banner" *ngIf="errorMessage">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="8" x2="12" y2="12"></line>
-              <line x1="12" y1="16" x2="12.01" y2="16"></line>
-            </svg>
-            <span>{{ errorMessage }}</span>
-          </div>
-
-          <!-- Username -->
-          <div class="input-box">
-            <label for="username">Username</label>
-            <input
-              id="username"
-              name="username"
-              type="text"
-              [(ngModel)]="username"
-              placeholder="Enter username"
-              autocomplete="username"
-              required>
-          </div>
-
-          <!-- Password -->
-          <div class="input-box">
-            <label for="password">Password</label>
-            <div class="password-wrapper">
-              <input
-                id="password"
-                name="password"
-                [type]="showPassword ? 'text' : 'password'"
-                [(ngModel)]="password"
-                placeholder="Enter password"
-                autocomplete="current-password"
-                required>
-              <button
-                class="eye"
-                type="button"
-                (click)="togglePassword()"
-                aria-label="Show or hide password">
-                <svg
-                  *ngIf="!showPassword"
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="19"
-                  height="19"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round">
-                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/>
-                  <circle cx="12" cy="12" r="3"/>
-                </svg>
-                <svg
-                  *ngIf="showPassword"
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="19"
-                  height="19"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round">
-                  <path d="M3 3l18 18"/>
-                  <path d="M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.2 4.1"/>
-                  <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.5 0 2.8-.4 4-1"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- Options Row -->
-          <div class="remember-row">
-            <label class="remember-label">
-              <input
-                type="checkbox"
-                name="rememberMe"
-                [(ngModel)]="rememberMe">
-              <span>Remember me</span>
-            </label>
-            
-            <a href="#"
-   class="forgot-link"
-   (click)="openForgotPassword($event)">
-  Forgot password?
-</a>
-          </div>
-
-          <!-- Login Button -->
-          <button
-            class="login"
-            type="submit"
-            [disabled]="isLoggingIn">
-            {{ isLoggingIn ? 'Logging in...' : 'Login &nbsp; \u2192' }}
-          </button>
-
-        </form>
-
-        <!-- Divider -->
-        <div class="divider">
-          <span></span>
-          <div>OR</div>
-          <span></span>
-        </div>
-
-        <!-- Sign Up Link -->
-<div class="signup-text">
-  Don't have an account?
-  <a href="#" (click)="openSignup($event)">Sign Up</a>
-</div>
-<br>
-  
-
-        <!-- Footer -->
-        
-<div class="tamil-quote">
-  <span class="lamp">\u{1FA94}</span>
-  <p>"\u0B85\u0BB1\u0BBF\u0BB5\u0BC1 \u0BB5\u0BBF\u0BB3\u0B99\u0BCD\u0B95\u0BBF\u0BAF \u0B9C\u0BC0\u0BB5\u0BB0\u0BCD\u0B95\u0BB3\u0BC1\u0B95\u0BCD\u0B95\u0BC1<br>
-  \u0B9C\u0BC0\u0BB5\u0B95\u0BBE\u0BB0\u0BC1\u0BA3\u0BCD\u0BAF\u0BAE\u0BC7 \u0B95\u0B9F\u0BB5\u0BC1\u0BB3\u0BCD \u0BB5\u0BB4\u0BBF\u0BAA\u0BBE\u0B9F\u0BC1"</p>
-  <span class="lamp">\u{1FA94}</span>
-</div>
-
-
-      </div>
-
-    </div>
-
-  </section>
- 
-<!-- SIGNUP POPUP -->
-<div class="modal-overlay"
-     *ngIf="showSignup"
-     (click)="closeSignup()">
-
-  <div class="signup-popup"
-       (click)="$event.stopPropagation()">
-
-    <button
-      type="button"
-      class="close-btn"
-      (click)="closeSignup()">\xD7</button>
-
-    <h2>Create Account</h2>
-
-    <!-- Signup Error Banner -->
-    <div class="login-error-banner" *ngIf="signupError">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"></circle>
-        <line x1="12" y1="8" x2="12" y2="12"></line>
-        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-      </svg>
-      <span>{{ signupError }}</span>
-    </div>
-
-    <!-- Full Name -->
-    <label>Full Name</label>
-    <input
-      type="text"
-      placeholder="Enter full name"
-      name="fullName"
-      [(ngModel)]="signupData.fullName">
-
-    <!-- Username -->
-    <label>Username</label>
-    <input
-      type="text"
-      placeholder="Enter username"
-      name="username"
-      [(ngModel)]="signupData.username">
-
-    <!-- Email -->
-    <label>Email</label>
-    <input
-      type="email"
-      placeholder="Enter email address"
-      name="email"
-      [(ngModel)]="signupData.email">
-
-    <!-- Mobile -->
-    <label>Mobile Number</label>
-    <input
-      type="tel"
-      placeholder="Enter mobile number"
-      name="mobile"
-      [(ngModel)]="signupData.mobile"
-      maxlength="10">
-
-    <!-- Create Password -->
-    <label>Create Password</label>
-    <div class="password-field">
-      <input
-        [type]="showCreatePassword ? 'text' : 'password'"
-        placeholder="Create password"
-        name="createPassword"
-        [(ngModel)]="signupData.createPassword">
-
-      <button
-        type="button"
-        class="password-eye"
-        (click)="showCreatePassword = !showCreatePassword">
-        <svg *ngIf="!showCreatePassword"
-             viewBox="0 0 24 24" width="20" height="20"
-             fill="none" stroke="currentColor"
-             stroke-width="1.8">
-          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
-          <circle cx="12" cy="12" r="3"/>
-        </svg>
-
-        <svg *ngIf="showCreatePassword"
-             viewBox="0 0 24 24" width="20" height="20"
-             fill="none" stroke="currentColor"
-             stroke-width="1.8">
-          <path d="M3 3l18 18"/>
-          <path d="M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.2 4.1"/>
-          <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.5 0 2.8-.4 4-1"/>
-        </svg>
-      </button>
-    </div>
-
-    <!-- Confirm Password -->
-    <label>Confirm Password</label>
-    <div class="password-field">
-      <input
-        [type]="showConfirmPassword ? 'text' : 'password'"
-        placeholder="Confirm password"
-        name="confirmPassword"
-        [(ngModel)]="signupData.confirmPassword">
-
-      <button
-        type="button"
-        class="password-eye"
-        (click)="showConfirmPassword = !showConfirmPassword">
-        <svg *ngIf="!showConfirmPassword"
-             viewBox="0 0 24 24" width="20" height="20"
-             fill="none" stroke="currentColor"
-             stroke-width="1.8">
-          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
-          <circle cx="12" cy="12" r="3"/>
-        </svg>
-
-        <svg *ngIf="showConfirmPassword"
-             viewBox="0 0 24 24" width="20" height="20"
-             fill="none" stroke="currentColor"
-             stroke-width="1.8">
-          <path d="M3 3l18 18"/>
-          <path d="M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.2 4.1"/>
-          <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.5 0 2.8-.4 4-1"/>
-        </svg>
-      </button>
-    </div>
-
-    <button
-      type="button"
-      class="signup-submit"
-      [disabled]="isSigningUp"
-      (click)="submitSignup()">
-      {{ isSigningUp ? 'Creating Account...' : 'Create Account' }}
-    </button>
-
-  </div>
-</div>
-
-<!-- FORGOT PASSWORD POPUP -->
-<div
-  class="modal-overlay"
-  *ngIf="showForgotPassword"
-  (click)="closeForgotPassword()">
-
-  <div
-    class="signup-popup forgot-popup"
-    (click)="$event.stopPropagation()">
-
-    <button
-      type="button"
-      class="close-btn"
-      (click)="closeForgotPassword()">\xD7</button>
-
-    <h2>Forgot Password?</h2>
-
-    <p class="forgot-description">
-      Enter your registered email to reset your password.
-    </p>
-
-    
-<!-- EMAIL INPUT -->
-<input
-  *ngIf="!otpSent"
-  type="email"
-  name="forgotEmail"
-  [(ngModel)]="forgotEmail"
-  placeholder="Enter your email">
-
-<!-- SEND OTP BUTTON -->
-<button
-  *ngIf="!otpSent"
-  type="button"
-  class="signup-submit"
-  (click)="sendForgotOtp()">
-  Send OTP
-</button>
-
-<!-- SIX OTP BOXES -->
-<div *ngIf="otpSent" class="otp-section">
-
-  <p>Enter the 6-digit OTP</p>
-
-  <div class="otp-boxes">
-    <input
-      *ngFor="let digit of otp; let i = index"
-      type="text"
-      inputmode="numeric"
-      maxlength="1"
-      [(ngModel)]="otp[i]"
-      [name]="'otp' + i"
-      (input)="otp[i] = otp[i].replace(/[^0-9]/g, '').slice(-1)"
-      class="otp-input">
-  </div>
-
-  <button
-    type="button"
-    class="signup-submit"
-    (click)="verifyOtp()">
-    Verify OTP
-  </button>
-
-</div>
-
-
-    <button
-      type="button"
-      class="back-login"
-      (click)="closeForgotPassword()">
-      Back to Login
-    </button>
-
-  </div>
-</div>
-
-
+    args: [{ selector: "app-login", standalone: true, imports: [FormsModule, CommonModule], template: `<div class="page">\r
+\r
+  \r
+<!-- \u0BAE\u0B9E\u0BCD\u0B9A\u0BB3\u0BCD \u0BA8\u0BBF\u0BB1 \u0BAE\u0BC1\u0BB4\u0BC1 Header -->\r
+<header class="site-header">\r
+\r
+  <div class="header-brand">\r
+    <img src="/asset/logo.png" alt="Sanmarkkam Logo">\r
+\r
+    <div>\r
+      <h1>Sanmarkkam<span>.org</span></h1>\r
+      <p> \u2022Share &nbsp; \u2022 Support  &nbsp; \u2022 Build a Better Tomorrow</p>\r
+    </div>\r
+  </div>\r
+\r
+  <div class="header-badge">\r
+    <img src="/asset/logo111.png" alt="Logo">\r
+\r
+    <div>\r
+      <strong>Give With Love</strong> \r
+      <hr>\r
+      <strong>change A Life</strong>\r
+    </div>\r
+  </div>\r
+\r
+</header>\r
+\r
+  <!-- ================= LEFT SIDE (BRAND & HERO) ================= -->\r
+  <div class="content-layout">\r
+     <section class="left">\r
+\r
+    <!-- Decorative dots -->\r
+    <div class="dots" aria-hidden="true">\r
+      <i></i><i></i><i></i>\r
+      <i></i><i></i><i></i>\r
+      <i></i><i></i><i></i>\r
+    </div>\r
+    \r
+\r
+    <!-- Message Content -->\r
+    <div class="message">\r
+      <h2>\r
+        Your Kindness<br>\r
+        Creates <span>Change</span>\r
+      </h2>\r
+\r
+      <div class="impact-tags">\r
+        <span class="impact-tag"><b>\u2022</b> Together</span>\r
+        <span class="impact-tag"><b>\u2022</b> support</span>\r
+        <span class="impact-tag"><b>\u2022</b> Spread Hope</span>\r
+        <span class="impact-tag"><b>\u2022</b> Your Gift</span>\r
+      </div>\r
+    </div>\r
+\r
+    <!-- Image Slider -->\r
+    <div class="photo-slider">\r
+      <div\r
+        class="slides-track"\r
+        [style.transform]="'translateX(-' + (currentSlide * 100) + '%)'">\r
+        <div\r
+          class="slide"\r
+          *ngFor="let image of images; let i = index">\r
+          <img\r
+            [src]="image"\r
+            alt="Helping person">\r
+        </div>\r
+      </div>\r
+\r
+      <div class="wave"></div>\r
+\r
+      <div class="slider-dots">\r
+        <button\r
+          *ngFor="let image of images; let i = index"\r
+          type="button"\r
+          [class.active]="currentSlide === i"\r
+          (click)="goToSlide(i)"\r
+          [attr.aria-label]="'Slide ' + (i + 1)">\r
+        </button>\r
+      </div>\r
+    </div>\r
+\r
+  </section>\r
+\r
+  <!-- ================= RIGHT SIDE (AUTH FORM) ================= -->\r
+  <section class="right">\r
+\r
+    <div class="right-container">\r
+\r
+      \r
+\r
+      <!-- Login Card -->\r
+      <div class="card">\r
+\r
+        <div class="welcome">\r
+          WELCOME BACK\r
+        </div>\r
+\r
+        <h2>Sign In</h2>\r
+\r
+        <p class="desc">\r
+          Enter your username and password to continue\r
+        </p>\r
+\r
+        <form (ngSubmit)="loginUser()">\r
+          <!-- Success Banner -->\r
+          <div class="login-success-banner" *ngIf="successMessage">\r
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\r
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>\r
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>\r
+            </svg>\r
+            <span>{{ successMessage }}</span>\r
+          </div>\r
+\r
+          <!-- Error Banner -->\r
+          <div class="login-error-banner" *ngIf="errorMessage">\r
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\r
+              <circle cx="12" cy="12" r="10"></circle>\r
+              <line x1="12" y1="8" x2="12" y2="12"></line>\r
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>\r
+            </svg>\r
+            <span>{{ errorMessage }}</span>\r
+          </div>\r
+\r
+          <!-- Username -->\r
+          <div class="input-box">\r
+            <label for="username">Username</label>\r
+            <input\r
+              id="username"\r
+              name="username"\r
+              type="text"\r
+              [(ngModel)]="username"\r
+              placeholder="Enter username"\r
+              autocomplete="username"\r
+              required>\r
+          </div>\r
+\r
+          <!-- Password -->\r
+          <div class="input-box">\r
+            <label for="password">Password</label>\r
+            <div class="password-wrapper">\r
+              <input\r
+                id="password"\r
+                name="password"\r
+                [type]="showPassword ? 'text' : 'password'"\r
+                [(ngModel)]="password"\r
+                placeholder="Enter password"\r
+                autocomplete="current-password"\r
+                required>\r
+              <button\r
+                class="eye"\r
+                type="button"\r
+                (click)="togglePassword()"\r
+                aria-label="Show or hide password">\r
+                <svg\r
+                  *ngIf="!showPassword"\r
+                  xmlns="http://www.w3.org/2000/svg"\r
+                  width="19"\r
+                  height="19"\r
+                  viewBox="0 0 24 24"\r
+                  fill="none"\r
+                  stroke="currentColor"\r
+                  stroke-width="1.8"\r
+                  stroke-linecap="round"\r
+                  stroke-linejoin="round">\r
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/>\r
+                  <circle cx="12" cy="12" r="3"/>\r
+                </svg>\r
+                <svg\r
+                  *ngIf="showPassword"\r
+                  xmlns="http://www.w3.org/2000/svg"\r
+                  width="19"\r
+                  height="19"\r
+                  viewBox="0 0 24 24"\r
+                  fill="none"\r
+                  stroke="currentColor"\r
+                  stroke-width="1.8"\r
+                  stroke-linecap="round"\r
+                  stroke-linejoin="round">\r
+                  <path d="M3 3l18 18"/>\r
+                  <path d="M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.2 4.1"/>\r
+                  <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.5 0 2.8-.4 4-1"/>\r
+                </svg>\r
+              </button>\r
+            </div>\r
+          </div>\r
+\r
+          <!-- Options Row -->\r
+          <div class="remember-row">\r
+            <label class="remember-label">\r
+              <input\r
+                type="checkbox"\r
+                name="rememberMe"\r
+                [(ngModel)]="rememberMe">\r
+              <span>Remember me</span>\r
+            </label>\r
+            \r
+            <a href="#"\r
+   class="forgot-link"\r
+   (click)="openForgotPassword($event)">\r
+  Forgot password?\r
+</a>\r
+          </div>\r
+\r
+          <!-- Login Button -->\r
+          <button\r
+            class="login"\r
+            type="submit"\r
+            [disabled]="isLoggingIn">\r
+            {{ isLoggingIn ? 'Logging in...' : 'Login &nbsp; \u2192' }}\r
+          </button>\r
+\r
+        </form>\r
+\r
+        <!-- Divider -->\r
+        <div class="divider">\r
+          <span></span>\r
+          <div>OR</div>\r
+          <span></span>\r
+        </div>\r
+\r
+        <!-- Sign Up Link -->\r
+<div class="signup-text">\r
+  Don't have an account?\r
+  <a href="#" (click)="openSignup($event)">Sign Up</a>\r
+</div>\r
+<br>\r
+  \r
+\r
+        <!-- Footer -->\r
+        \r
+<div class="tamil-quote">\r
+  <span class="lamp">\u{1FA94}</span>\r
+  <p>"\u0B85\u0BB1\u0BBF\u0BB5\u0BC1 \u0BB5\u0BBF\u0BB3\u0B99\u0BCD\u0B95\u0BBF\u0BAF \u0B9C\u0BC0\u0BB5\u0BB0\u0BCD\u0B95\u0BB3\u0BC1\u0B95\u0BCD\u0B95\u0BC1<br>\r
+  \u0B9C\u0BC0\u0BB5\u0B95\u0BBE\u0BB0\u0BC1\u0BA3\u0BCD\u0BAF\u0BAE\u0BC7 \u0B95\u0B9F\u0BB5\u0BC1\u0BB3\u0BCD \u0BB5\u0BB4\u0BBF\u0BAA\u0BBE\u0B9F\u0BC1"</p>\r
+  <span class="lamp">\u{1FA94}</span>\r
+</div>\r
+\r
+\r
+      </div>\r
+\r
+    </div>\r
+\r
+  </section>\r
+ \r
+<!-- SIGNUP POPUP -->\r
+<div class="modal-overlay"\r
+     *ngIf="showSignup"\r
+     (click)="closeSignup()">\r
+\r
+  <div class="signup-popup"\r
+       (click)="$event.stopPropagation()">\r
+\r
+    <button\r
+      type="button"\r
+      class="close-btn"\r
+      (click)="closeSignup()">\xD7</button>\r
+\r
+    <h2>Create Account</h2>\r
+\r
+    <!-- Signup Error Banner -->\r
+    <div class="login-error-banner" *ngIf="signupError">\r
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\r
+        <circle cx="12" cy="12" r="10"></circle>\r
+        <line x1="12" y1="8" x2="12" y2="12"></line>\r
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>\r
+      </svg>\r
+      <span>{{ signupError }}</span>\r
+    </div>\r
+\r
+    <!-- Full Name -->\r
+    <label>Full Name</label>\r
+    <input\r
+      type="text"\r
+      placeholder="Enter full name"\r
+      name="fullName"\r
+      [(ngModel)]="signupData.fullName">\r
+\r
+    <!-- Username -->\r
+    <label>Username</label>\r
+    <input\r
+      type="text"\r
+      placeholder="Enter username"\r
+      name="username"\r
+      [(ngModel)]="signupData.username">\r
+\r
+    <!-- Email -->\r
+    <label>Email</label>\r
+    <input\r
+      type="email"\r
+      placeholder="Enter email address"\r
+      name="email"\r
+      [(ngModel)]="signupData.email">\r
+\r
+    <!-- Mobile -->\r
+    <label>Mobile Number</label>\r
+    <input\r
+      type="tel"\r
+      placeholder="Enter mobile number"\r
+      name="mobile"\r
+      [(ngModel)]="signupData.mobile"\r
+      maxlength="10">\r
+\r
+    <!-- Create Password -->\r
+    <label>Create Password</label>\r
+    <div class="password-field">\r
+      <input\r
+        [type]="showCreatePassword ? 'text' : 'password'"\r
+        placeholder="Create password"\r
+        name="createPassword"\r
+        [(ngModel)]="signupData.createPassword">\r
+\r
+      <button\r
+        type="button"\r
+        class="password-eye"\r
+        (click)="showCreatePassword = !showCreatePassword">\r
+        <svg *ngIf="!showCreatePassword"\r
+             viewBox="0 0 24 24" width="20" height="20"\r
+             fill="none" stroke="currentColor"\r
+             stroke-width="1.8">\r
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>\r
+          <circle cx="12" cy="12" r="3"/>\r
+        </svg>\r
+\r
+        <svg *ngIf="showCreatePassword"\r
+             viewBox="0 0 24 24" width="20" height="20"\r
+             fill="none" stroke="currentColor"\r
+             stroke-width="1.8">\r
+          <path d="M3 3l18 18"/>\r
+          <path d="M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.2 4.1"/>\r
+          <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.5 0 2.8-.4 4-1"/>\r
+        </svg>\r
+      </button>\r
+    </div>\r
+\r
+    <!-- Confirm Password -->\r
+    <label>Confirm Password</label>\r
+    <div class="password-field">\r
+      <input\r
+        [type]="showConfirmPassword ? 'text' : 'password'"\r
+        placeholder="Confirm password"\r
+        name="confirmPassword"\r
+        [(ngModel)]="signupData.confirmPassword">\r
+\r
+      <button\r
+        type="button"\r
+        class="password-eye"\r
+        (click)="showConfirmPassword = !showConfirmPassword">\r
+        <svg *ngIf="!showConfirmPassword"\r
+             viewBox="0 0 24 24" width="20" height="20"\r
+             fill="none" stroke="currentColor"\r
+             stroke-width="1.8">\r
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>\r
+          <circle cx="12" cy="12" r="3"/>\r
+        </svg>\r
+\r
+        <svg *ngIf="showConfirmPassword"\r
+             viewBox="0 0 24 24" width="20" height="20"\r
+             fill="none" stroke="currentColor"\r
+             stroke-width="1.8">\r
+          <path d="M3 3l18 18"/>\r
+          <path d="M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.2 4.1"/>\r
+          <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.5 0 2.8-.4 4-1"/>\r
+        </svg>\r
+      </button>\r
+    </div>\r
+\r
+    <button\r
+      type="button"\r
+      class="signup-submit"\r
+      [disabled]="isSigningUp"\r
+      (click)="submitSignup()">\r
+      {{ isSigningUp ? 'Creating Account...' : 'Create Account' }}\r
+    </button>\r
+\r
+  </div>\r
+</div>\r
+\r
+<!-- FORGOT PASSWORD POPUP -->\r
+<div\r
+  class="modal-overlay"\r
+  *ngIf="showForgotPassword"\r
+  (click)="closeForgotPassword()">\r
+\r
+  <div\r
+    class="signup-popup forgot-popup"\r
+    (click)="$event.stopPropagation()">\r
+\r
+    <button\r
+      type="button"\r
+      class="close-btn"\r
+      (click)="closeForgotPassword()">\xD7</button>\r
+\r
+    <h2>Forgot Password?</h2>\r
+\r
+    <p class="forgot-description">\r
+      Enter your registered email to reset your password.\r
+    </p>\r
+\r
+    \r
+<!-- EMAIL INPUT -->\r
+<input\r
+  *ngIf="!otpSent"\r
+  type="email"\r
+  name="forgotEmail"\r
+  [(ngModel)]="forgotEmail"\r
+  placeholder="Enter your email">\r
+\r
+<!-- SEND OTP BUTTON -->\r
+<button\r
+  *ngIf="!otpSent"\r
+  type="button"\r
+  class="signup-submit"\r
+  (click)="sendForgotOtp()">\r
+  Send OTP\r
+</button>\r
+\r
+<!-- SIX OTP BOXES -->\r
+<div *ngIf="otpSent" class="otp-section">\r
+\r
+  <p>Enter the 6-digit OTP</p>\r
+\r
+  <div class="otp-boxes">\r
+    <input\r
+      *ngFor="let digit of otp; let i = index"\r
+      type="text"\r
+      inputmode="numeric"\r
+      maxlength="1"\r
+      [(ngModel)]="otp[i]"\r
+      [name]="'otp' + i"\r
+      (input)="otp[i] = otp[i].replace(/[^0-9]/g, '').slice(-1)"\r
+      class="otp-input">\r
+  </div>\r
+\r
+  <button\r
+    type="button"\r
+    class="signup-submit"\r
+    (click)="verifyOtp()">\r
+    Verify OTP\r
+  </button>\r
+\r
+</div>\r
+\r
+\r
+    <button\r
+      type="button"\r
+      class="back-login"\r
+      (click)="closeForgotPassword()">\r
+      Back to Login\r
+    </button>\r
+\r
+  </div>\r
+</div>\r
+\r
+\r
 </div>`, styles: ['/* src/app/pages/login/login.component.css */\n* {\n  box-sizing: border-box;\n  margin: 0;\n  padding: 0;\n}\n:host {\n  display: block;\n  width: 100%;\n  min-height: 100vh;\n}\n.page {\n  width: 100%;\n  min-height: 100vh;\n  display: flex;\n  font-family:\n    -apple-system,\n    BlinkMacSystemFont,\n    "Segoe UI",\n    Roboto,\n    Helvetica,\n    Arial,\n    sans-serif;\n  background: #ffffff;\n  color: #172033;\n}\n.left {\n  width: 52%;\n  min-height: 100vh;\n  position: relative;\n  padding: 44px 6.5%;\n  display: flex;\n  flex-direction: column;\n  background: #ffffff;\n  overflow: hidden;\n}\n.dots {\n  position: absolute;\n  top: 36px;\n  right: 40px;\n  display: grid;\n  grid-template-columns: repeat(3, 6px);\n  gap: 8px;\n  opacity: 0.35;\n  z-index: 5;\n  pointer-events: none;\n}\n.dots i {\n  display: block;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: #f3b000;\n}\n.brand {\n  display: flex;\n  align-items: center;\n  gap: 16px;\n  z-index: 10;\n  position: relative;\n}\n.logo {\n  width: 60px;\n  height: 60px;\n  flex-shrink: 0;\n  cursor: pointer;\n  border-radius: 50%;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  transition: transform 0.2s ease;\n}\n.logo:hover {\n  transform: scale(1.05);\n}\n.logo img {\n  width: 100%;\n  height: 100%;\n  object-fit: contain;\n  display: block;\n}\n.brand-content {\n  flex: 1;\n  min-width: 0;\n}\n.brand-content h1 {\n  font-size: clamp(24px, 2.4vw, 32px);\n  font-weight: 750;\n  color: #14213d;\n  letter-spacing: -0.5px;\n  line-height: 1.2;\n}\n.brand-content h1 span {\n  color: #f3b000;\n}\n.brand-content p {\n  margin-top: 5px;\n  color: #687184;\n  font-size: 13px;\n  line-height: 1.4;\n  font-weight: 500;\n}\n.message {\n  position: relative;\n  width: 100%;\n  box-sizing: border-box;\n  padding: 12px 32px 16px 48px;\n  margin: 0;\n  text-align: left;\n  z-index: 2;\n}\n.message h2 {\n  margin: 0 0 10px;\n  padding: 0;\n  font-size: 36px;\n  font-weight: 800;\n  line-height: 1.2;\n  letter-spacing: -0.5px;\n  color: #172B4D;\n}\n.message h2 span {\n  color: #F5A900;\n}\n.impact-tags {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: flex-start;\n  gap: 10px 18px;\n  margin: 0;\n  padding: 0;\n}\n.impact-tag {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  margin: 0;\n  padding: 0;\n  font-size: 13px;\n  line-height: 1.5;\n  white-space: nowrap;\n  color: #263858;\n}\n.impact-tag b {\n  color: #F5A900;\n  font-weight: 800;\n}\n.photo-slider {\n  position: absolute;\n  left: 0;\n  bottom: 0;\n  width: 100%;\n  height: 56%;\n  overflow: hidden;\n  z-index: 2;\n}\n.slides-track {\n  display: flex;\n  width: 100%;\n  height: 100%;\n  transition: transform 0.85s cubic-bezier(0.25, 1, 0.5, 1);\n  will-change: transform;\n}\n.slide {\n  flex: 0 0 100%;\n  width: 100%;\n  height: 100%;\n  position: relative;\n  overflow: hidden;\n}\n.slide img {\n  width: 100%;\n  height: 100%;\n  object-fit: cover;\n  object-position: center 35%;\n  display: block;\n}\n.wave {\n  position: absolute;\n  left: -5%;\n  bottom: -92%;\n  width: 110%;\n  height: 115%;\n  background: #ffd33d;\n  border-radius: 50%;\n  z-index: 5;\n  pointer-events: none;\n}\n.slider-dots {\n  position: absolute;\n  z-index: 10;\n  bottom: 16px;\n  left: 50%;\n  transform: translateX(-50%);\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n.slider-dots button {\n  width: 8px;\n  height: 8px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: rgba(255, 255, 255, 0.85);\n  cursor: pointer;\n  transition: all 0.25s ease;\n}\n.slider-dots button.active {\n  width: 22px;\n  border-radius: 10px;\n  background: #14213d;\n}\n.right {\n  width: 48%;\n  min-height: 100vh;\n  padding: 40px 32px;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  overflow-y: auto;\n  background:\n    radial-gradient(\n      circle at top left,\n      #fff8dc 0%,\n      transparent 55%),\n    #ffffff;\n}\n.right-container {\n  width: 100%;\n  max-width: 440px;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  margin: auto 0;\n}\n.logo-container {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  margin-bottom: 20px;\n  padding: 8px 14px;\n  background: #ffffff;\n  border: 1px solid #f2e9cb;\n  border-radius: 40px;\n  box-shadow: 0 4px 16px rgba(20, 33, 61, 0.05);\n}\n.company-logo {\n  width: 60px;\n  height: 60px;\n  object-fit: contain;\n  border-radius: 50%;\n  display: block;\n}\n.logo-text {\n  display: flex;\n  flex-direction: column;\n  text-align: left;\n}\n.logo-sub {\n  font-size: 11.5px;\n  font-weight: 600;\n  color: #7b8494;\n  line-height: 1.25;\n}\n.logo-main {\n  font-size: 14.5px;\n  font-weight: 750;\n  color: #14213d;\n  line-height: 1.25;\n}\n.card {\n  width: 100%;\n  background: #ffffff;\n  border: 1.5px solid #f2ece0;\n  border-radius: 20px;\n  padding: 34px 34px 28px;\n  box-shadow: 0 16px 45px rgba(20, 33, 61, 0.07), 0 2px 8px rgba(20, 33, 61, 0.03);\n}\n.welcome {\n  color: #d49b00;\n  font-size: 11px;\n  font-weight: 750;\n  letter-spacing: 1px;\n  text-transform: uppercase;\n  margin-bottom: 4px;\n}\n.card h2 {\n  font-size: 28px;\n  font-weight: 800;\n  color: #14213d;\n  margin-bottom: 6px;\n  letter-spacing: -0.4px;\n}\n.desc {\n  color: #687184;\n  font-size: 13.5px;\n  line-height: 1.5;\n  margin-bottom: 22px;\n}\n.input-box {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  margin-bottom: 16px;\n}\n.input-box label {\n  display: block;\n  margin-bottom: 6px;\n  font-size: 13px;\n  font-weight: 600;\n  color: #2d3748;\n}\n.input-box input {\n  width: 100%;\n  height: 46px;\n  box-sizing: border-box;\n  padding: 0 14px;\n  border: 1.5px solid #e2e8f0;\n  border-radius: 10px;\n  font-size: 14.5px;\n  color: #1a202c;\n  background: #ffffff;\n  outline: none;\n  transition: border-color 0.2s ease, box-shadow 0.2s ease;\n}\n.input-box input::placeholder {\n  color: #a0aec0;\n}\n.input-box input:focus {\n  border-color: #f0b600;\n  box-shadow: 0 0 0 3px rgba(240, 182, 0, 0.16);\n}\n.password-wrapper {\n  position: relative;\n  display: flex;\n  align-items: center;\n  width: 100%;\n}\n.password-wrapper input {\n  padding-right: 44px;\n}\n.password-wrapper .eye {\n  position: absolute;\n  right: 12px;\n  top: 50%;\n  transform: translateY(-50%);\n  border: none;\n  background: transparent;\n  cursor: pointer;\n  color: #718096;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 4px;\n  border-radius: 4px;\n  outline: none;\n  transition: color 0.15s ease;\n}\n.password-wrapper .eye:hover {\n  color: #14213d;\n}\n.password-wrapper .eye:focus-visible {\n  outline: 2px solid #f4b400;\n}\n.remember-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  margin: 4px 0 20px;\n}\n.remember-label {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 13px;\n  color: #4a5568;\n  cursor: pointer;\n  -webkit-user-select: none;\n  user-select: none;\n}\n.remember-label input[type=checkbox] {\n  width: 15px;\n  height: 15px;\n  accent-color: #f5b400;\n  cursor: pointer;\n  margin: 0;\n}\n.forgot-link {\n  color: #d49b00;\n  font-size: 13px;\n  font-weight: 600;\n  text-decoration: none;\n  transition: color 0.15s ease;\n}\n.forgot-link:hover {\n  color: #b58400;\n  text-decoration: underline;\n}\n.login {\n  width: 100%;\n  height: 48px;\n  border: none;\n  border-radius: 10px;\n  background:\n    linear-gradient(\n      90deg,\n      #F9E662,\n      #ffd83e);\n  font-size: 15px;\n  font-weight: 700;\n  color: #172033;\n  cursor: pointer;\n  box-shadow: 0 8px 20px rgba(238, 180, 0, 0.24);\n  transition:\n    transform 0.15s ease,\n    box-shadow 0.15s ease,\n    background 0.2s ease;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n}\n.login:hover {\n  transform: translateY(-2px);\n  box-shadow: 0 12px 24px rgba(238, 180, 0, 0.32);\n  background:\n    linear-gradient(\n      90deg,\n      #f5bc00,\n      #ffcf29);\n}\n.login:active {\n  transform: translateY(0);\n}\n.signup-text {\n  text-align: center;\n  margin-top: 10px;\n  color: #687184;\n  font-size: 13px;\n}\n.signup-text a {\n  color: #d49b00;\n  font-weight: 600;\n  text-decoration: none;\n  margin-left: 4px;\n}\n.signup-text a:hover {\n  text-decoration: underline;\n}\n.divider {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  margin: 18px 0 14px;\n  color: #a0aec0;\n  font-size: 11.5px;\n  font-weight: 600;\n}\n.divider span {\n  height: 1px;\n  background: #edf2f7;\n  flex: 1;\n}\n.footer {\n  text-align: center;\n  color: #8fa0b5;\n  font-size: 11.5px;\n  font-weight: 500;\n}\n.footer b {\n  color: #ffca28;\n  margin: 0 5px;\n}\n@media (max-width: 1050px) {\n  .page {\n    flex-direction: column;\n    min-height: 100vh;\n  }\n  .left {\n    width: 100%;\n    min-height: 480px;\n    height: 480px;\n    padding: 36px 5%;\n  }\n  .right {\n    width: 100%;\n    min-height: auto;\n    padding: 40px 24px 60px;\n  }\n  .right-container {\n    max-width: 440px;\n  }\n}\n@media (max-width: 600px) {\n  .left {\n    min-height: 420px;\n    height: 420px;\n    padding: 28px 20px;\n  }\n  .brand {\n    gap: 12px;\n  }\n  .logo {\n    width: 50px;\n    height: 50px;\n  }\n  .brand-content h1 {\n    font-size: 22px;\n  }\n  .brand-content p {\n    font-size: 11px;\n  }\n  .message {\n    margin-top: 24px;\n  }\n  .message h2 {\n    font-size: 26px;\n  }\n  .card {\n    padding: 26px 20px;\n    border-radius: 16px;\n  }\n  .card h2 {\n    font-size: 24px;\n  }\n  .right {\n    padding: 24px 16px 40px;\n  }\n}\n.login-error-banner {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  background: #fef2f2;\n  border: 1.5px solid #fca5a5;\n  color: #dc2626;\n  padding: 10px 14px;\n  border-radius: 8px;\n  margin-bottom: 16px;\n  font-size: 13.5px;\n  font-weight: 500;\n  animation: bannerFadeIn 0.25s ease-out;\n}\n.login-error-banner svg {\n  flex-shrink: 0;\n  stroke: #dc2626;\n}\n.login-success-banner {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  background: #f0fdf4;\n  border: 1.5px solid #86efac;\n  color: #15803d;\n  padding: 10px 14px;\n  border-radius: 8px;\n  margin-bottom: 16px;\n  font-size: 13.5px;\n  font-weight: 500;\n  animation: bannerFadeIn 0.25s ease-out;\n}\n.login-success-banner svg {\n  flex-shrink: 0;\n  stroke: #16a34a;\n}\n@keyframes bannerFadeIn {\n  from {\n    opacity: 0;\n    transform: translateY(-4px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n.tamil-quote {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  margin-top: 20px;\n  padding: -10px 10px;\n  width: 100%;\n  box-sizing: border-box;\n  background:\n    linear-gradient(\n      135deg,\n      #fff4bd 0%,\n      #ffffff 50%,\n      #ffdf55 100%);\n  border-radius: 12px;\n  border: 1px solid #ffe38a;\n}\n.tamil-quote p {\n  font-size: 16px;\n  font-weight: 700;\n  line-height: 1.5;\n  text-align: center;\n  color: #111827;\n  margin: 0;\n}\n.lamp {\n  font-size: 8px;\n  flex-shrink: 0;\n}\n.site-header {\n  width: 100%;\n  min-height: 80px;\n  padding: 12px 5%;\n  box-sizing: border-box;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 20px;\n  background: #F9E662;\n  color: #172B4D;\n  position: relative;\n  z-index: 10;\n}\n.header-brand {\n  display: flex;\n  align-items: center;\n  gap: 16px;\n  margin-left: 0;\n}\n.header-brand img {\n  width: 52px;\n  height: 52px;\n  object-fit: contain;\n  flex-shrink: 0;\n}\n.header-brand h1 {\n  margin: 0;\n  font-size: clamp(22px, 2.5vw, 30px);\n  font-weight: 800;\n  color: #172B4D;\n  line-height: 1.15;\n}\n.header-brand h1 span {\n  color: #FFFFFF;\n}\n.header-brand p {\n  margin: 3px 0 0;\n  font-size: 13px;\n  color: #172B4D;\n}\n.header-badge {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  padding: 8px 18px;\n  border-radius: 50px;\n  background: #FFFFFF;\n  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);\n  flex-shrink: 0;\n}\n.header-badge img {\n  width: 58px;\n  height: 58px;\n  object-fit: contain;\n}\n.header-badge div {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n.header-badge strong {\n  font-size: 13px;\n  color: #172B4D;\n  text-transform: capitalize;\n}\n.header-badge hr {\n  margin: 1px 0;\n  border: none;\n  border-top: 1px solid #e2e8f0;\n}\n.page {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  min-height: 100vh;\n  margin: 0;\n  padding: 0;\n  background: #ffffff;\n  box-sizing: border-box;\n}\n.content-layout {\n  display: grid;\n  grid-template-columns: 52% 48%;\n  align-items: center;\n  width: 100%;\n  flex: 1;\n  min-height: calc(100vh - 80px);\n  margin: 0;\n  padding: 0;\n  box-sizing: border-box;\n}\n.content-layout .left {\n  position: relative;\n  width: 100%;\n  min-width: 0;\n  height: 100%;\n  min-height: 540px;\n  display: flex;\n  flex-direction: column;\n  justify-content: space-between;\n  padding: 40px 6% 30px;\n  box-sizing: border-box;\n  overflow: hidden;\n  background: #ffffff;\n}\n.content-layout .right {\n  position: relative;\n  width: 100%;\n  min-width: 0;\n  height: 100%;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 24px 6%;\n  box-sizing: border-box;\n  background: #ffffff;\n}\n.right-container {\n  width: 100%;\n  max-width: 440px;\n  margin: 0 auto;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 16px;\n  box-sizing: border-box;\n}\n.card {\n  width: 100%;\n  padding: 30px;\n  border-radius: 20px;\n  background: #ffffff;\n  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.05);\n  border: 1px solid #f1f3f7;\n  box-sizing: border-box;\n}\n@media (max-width: 992px) {\n  .content-layout {\n    grid-template-columns: 1fr;\n    min-height: auto;\n  }\n  .content-layout .left {\n    min-height: 380px;\n    height: auto;\n    padding: 30px 24px 10px;\n  }\n  .content-layout .left .photo-slider {\n    position: relative !important;\n    height: 220px !important;\n    margin-top: 16px !important;\n    bottom: auto !important;\n  }\n  .content-layout .left .yellow-curve {\n    display: none !important;\n  }\n  .content-layout .right {\n    padding: 24px 20px 48px;\n    height: auto;\n  }\n}\n@media (max-width: 768px) {\n  .site-header {\n    padding: 10px 16px;\n    min-height: 68px;\n  }\n  .header-brand {\n    gap: 12px;\n  }\n  .header-brand img {\n    width: 44px;\n    height: 44px;\n  }\n  .header-brand h1 {\n    font-size: 21px;\n  }\n  .header-brand p {\n    font-size: 11.5px;\n  }\n  .header-badge {\n    padding: 6px 14px;\n  }\n  .header-badge img {\n    width: 32px;\n    height: 32px;\n  }\n  .header-badge strong {\n    font-size: 11.5px;\n  }\n  .card {\n    padding: 22px 18px;\n    border-radius: 16px;\n  }\n}\n@media (max-width: 520px) {\n  .site-header {\n    padding: 8px 14px;\n    min-height: 60px;\n  }\n  .header-badge {\n    display: none;\n  }\n  .header-brand h1 {\n    font-size: 19px;\n  }\n  .content-layout .left {\n    min-height: auto;\n    padding: 20px 16px 0;\n  }\n  .content-layout .left .message h2 {\n    font-size: 24px;\n  }\n  .content-layout .left .photo-slider {\n    height: 180px !important;\n  }\n  .content-layout .right {\n    padding: 16px 14px 36px;\n  }\n  .card {\n    padding: 18px 14px;\n    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);\n  }\n  .tamil-quote p {\n    font-size: 13px;\n  }\n}\n.modal-overlay {\n  position: fixed;\n  inset: 0;\n  z-index: 9999;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  background: rgba(0, 0, 0, 0.6);\n  padding: 20px;\n}\n.signup-popup {\n  position: relative;\n  width: 100%;\n  max-width: 400px;\n  padding: 30px;\n  background: white;\n  border-radius: 18px;\n  box-sizing: border-box;\n}\n.signup-popup label {\n  display: block;\n  margin: 12px 0 5px;\n}\n.signup-popup input {\n  width: 100%;\n  height: 42px;\n  padding: 10px;\n  border: 1px solid #ddd;\n  border-radius: 8px;\n  box-sizing: border-box;\n}\n.close-btn {\n  position: absolute;\n  top: 8px;\n  right: 12px;\n  border: none;\n  background: none;\n  font-size: 26px;\n  cursor: pointer;\n}\n.signup-submit {\n  width: 100%;\n  margin-top: 20px;\n  padding: 12px;\n  border: none;\n  border-radius: 8px;\n  background: #ffd33d;\n  cursor: pointer;\n}\n.modal-overlay {\n  position: fixed;\n  inset: 0;\n  z-index: 9999;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  background: rgba(0, 0, 0, 0.60);\n  padding: 20px;\n  box-sizing: border-box;\n}\n.signup-popup {\n  position: relative;\n  width: 100%;\n  max-width: 440px;\n  max-height: 90vh;\n  overflow-y: auto;\n  padding: 30px;\n  background: #ffffff;\n  border-radius: 20px;\n  box-sizing: border-box;\n  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.20);\n}\n.signup-popup h2 {\n  margin: 0 0 20px;\n  color: #14213d;\n  font-size: 24px;\n  font-weight: 700;\n  text-align: left;\n}\n.signup-popup label {\n  display: block;\n  margin: 13px 0 6px;\n  color: #14213d;\n  font-size: 14px;\n  font-weight: 500;\n}\n.signup-popup input {\n  display: block;\n  width: 100%;\n  height: 43px;\n  padding: 10px;\n  border: 1px solid #d8dce5;\n  border-radius: 9px;\n  outline: none;\n  background: #ffffff;\n  color: #172033;\n  font-size: 14px;\n  box-sizing: border-box;\n  transition: border-color 0.2s, box-shadow 0.2s;\n}\n.signup-popup input:focus {\n  border-color: #ffc928;\n  box-shadow: 0 0 0 3px rgba(255, 201, 40, 0.18);\n}\n.password-field {\n  position: relative;\n  width: 100%;\n}\n.password-field input {\n  padding-right: 45px;\n}\n.password-eye {\n  position: absolute;\n  top: 50%;\n  right: 10px;\n  transform: translateY(-50%);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 4px;\n  border: none;\n  background: transparent;\n  color: #30384a;\n  cursor: pointer;\n}\n.close-btn {\n  position: absolute;\n  top: 12px;\n  right: 15px;\n  width: 30px;\n  height: 30px;\n  border: none;\n  border-radius: 50%;\n  background: transparent;\n  color: #111827;\n  font-size: 25px;\n  line-height: 1;\n  cursor: pointer;\n}\n.close-btn:hover {\n  background: #f1f2f5;\n}\n.signup-submit {\n  width: 100%;\n  min-height: 44px;\n  margin-top: 22px;\n  padding: 12px;\n  border: none;\n  border-radius: 9px;\n  background: #ffd33d;\n  color: #171717;\n  font-size: 15px;\n  font-weight: 600;\n  cursor: pointer;\n  transition: background 0.2s, transform 0.2s;\n}\n.signup-submit:hover {\n  background: #f5c21b;\n}\n.signup-submit:active {\n  transform: scale(0.98);\n}\n@media (max-width: 480px) {\n  .modal-overlay {\n    padding: 12px;\n  }\n  .signup-popup {\n    max-width: 100%;\n    max-height: 92vh;\n    padding: 25px 20px;\n    border-radius: 16px;\n  }\n  .signup-popup h2 {\n    font-size: 22px;\n  }\n}\n.forgot-description {\n  margin-bottom: 18px;\n  color: #666;\n  font-size: 14px;\n  line-height: 1.6;\n}\n.back-login {\n  width: 100%;\n  margin-top: 12px;\n  padding: 10px;\n  border: none;\n  background: transparent;\n  cursor: pointer;\n  color: #333;\n}\n.otp-section {\n  margin-top: 20px;\n  width: 100%;\n}\n.otp-section p {\n  font-size: 14px;\n  margin-bottom: 16px;\n}\n.otp-boxes {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  margin-bottom: 20px;\n}\n.otp-input {\n  flex: 1;\n  min-width: 0;\n  max-width: 48px;\n  height: 48px;\n  text-align: center;\n  font-size: 20px;\n  font-weight: 600;\n  border: 1px solid #d5d9e2;\n  border-radius: 10px;\n  outline: none;\n  box-sizing: border-box;\n}\n.otp-input:focus {\n  border-color: #ffcc32;\n  box-shadow: 0 0 0 2px #ffcc3240;\n}\n@media (min-width: 993px) {\n  .left .photo-slider {\n    position: absolute !important;\n    left: 0 !important;\n    bottom: 0 !important;\n    width: 100% !important;\n    height: 60% !important;\n    overflow: hidden !important;\n    z-index: 2 !important;\n  }\n  .left .photo-slider img {\n    width: 100% !important;\n    height: 100% !important;\n    object-fit: cover !important;\n    object-position: center bottom !important;\n  }\n  .left .yellow-curve {\n    position: absolute !important;\n    left: -5% !important;\n    bottom: -45px !important;\n    width: 110% !important;\n    height: 170px !important;\n    z-index: 3 !important;\n  }\n}\n@media (max-width: 992px) {\n  .left .photo-slider {\n    position: relative !important;\n    width: 100% !important;\n    max-width: 440px !important;\n    height: 220px !important;\n    margin: 16px auto 0 !important;\n    overflow: hidden !important;\n    border-radius: 14px;\n    z-index: 2 !important;\n  }\n  .left .photo-slider img {\n    width: 100% !important;\n    height: 100% !important;\n    object-fit: contain !important;\n    object-position: center !important;\n  }\n  .left .yellow-curve {\n    display: none !important;\n  }\n}\n/*# sourceMappingURL=login.component.css.map */\n'] }]
   }], () => [{ type: Router }, { type: AuthService }, { type: ChangeDetectorRef }], null);
 })();
@@ -1524,7 +1524,7 @@ var MainLayout = class _MainLayout {
 (() => {
   (typeof ngDevMode === "undefined" || ngDevMode) && setClassMetadata(MainLayout, [{
     type: Component,
-    args: [{ selector: "app-main-layout", standalone: true, imports: [Sidebar, RouterOutlet], template: '<div class="app-layout">\n  <app-sidebar></app-sidebar>\n\n  <main class="page-content">\n    <router-outlet></router-outlet>\n  </main>\n</div>', styles: ["/* src/app/layout/main-layout/main-layout.css */\n.app-layout {\n  min-height: 100vh;\n  width: 100%;\n  background: #ffffff;\n  display: flex;\n  flex-direction: column;\n}\n.page-content {\n  margin-left: 0;\n  padding: 0;\n  min-height: 80vh;\n  min-width: 0;\n  width: 100%;\n  background: #ffffff;\n  flex: 1;\n}\n@media (max-width: 600px) {\n  .page-content {\n    margin-left: 0;\n    width: 100%;\n  }\n}\n/*# sourceMappingURL=main-layout.css.map */\n"] }]
+    args: [{ selector: "app-main-layout", standalone: true, imports: [Sidebar, RouterOutlet], template: '<div class="app-layout">\r\n  <app-sidebar></app-sidebar>\r\n\r\n  <main class="page-content">\r\n    <router-outlet></router-outlet>\r\n  </main>\r\n</div>', styles: ["/* src/app/layout/main-layout/main-layout.css */\n.app-layout {\n  min-height: 100vh;\n  width: 100%;\n  background: #ffffff;\n  display: flex;\n  flex-direction: column;\n}\n.page-content {\n  margin-left: 0;\n  padding: 0;\n  min-height: 80vh;\n  min-width: 0;\n  width: 100%;\n  background: #ffffff;\n  flex: 1;\n}\n@media (max-width: 600px) {\n  .page-content {\n    margin-left: 0;\n    width: 100%;\n  }\n}\n/*# sourceMappingURL=main-layout.css.map */\n"] }]
   }], null, null);
 })();
 (() => {
@@ -1543,27 +1543,27 @@ var routes = [
     children: [
       {
         path: "dashboard",
-        loadComponent: () => import("./chunk-JEEQGSHI.js").then((m) => m.Dashboard)
+        loadComponent: () => import("./chunk-46E6JL7V.js").then((m) => m.Dashboard)
       },
       {
         path: "products",
-        loadComponent: () => import("./chunk-7PLCIA2Q.js").then((m) => m.Products)
+        loadComponent: () => import("./chunk-UBDUW2RK.js").then((m) => m.Products)
       },
       {
         path: "lcc",
-        loadComponent: () => import("./chunk-NU3F7QUI.js").then((m) => m.LccComponent)
+        loadComponent: () => import("./chunk-NORLVMKA.js").then((m) => m.LccComponent)
       },
       {
         path: "reports",
-        loadComponent: () => import("./chunk-COJLFM5P.js").then((m) => m.ReportsComponent)
+        loadComponent: () => import("./chunk-2CERNGIP.js").then((m) => m.ReportsComponent)
       },
       {
         path: "distribution",
-        loadComponent: () => import("./chunk-YCYJUHHL.js").then((m) => m.Distribution)
+        loadComponent: () => import("./chunk-VI6OLMK7.js").then((m) => m.Distribution)
       },
       {
         path: "members",
-        loadComponent: () => import("./chunk-VCMUTL6R.js").then((m) => m.MembersComponent)
+        loadComponent: () => import("./chunk-3TPJS5TX.js").then((m) => m.MembersComponent)
       }
     ]
   },
@@ -1602,5 +1602,5 @@ var App = class _App {
 
 // src/main.ts
 bootstrapApplication(App, appConfig).catch((err) => console.error(err));
-//# debugId=86079d07-5602-55ae-984a-27f2cc627112
+//# debugId=c561d932-1f07-570b-a7b0-7d3d8bbab8fd
 //# sourceMappingURL=main.js.map

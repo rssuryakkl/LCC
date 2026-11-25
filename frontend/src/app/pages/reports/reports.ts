@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { ReportEventType, ReportRecord, ReportsService } from '../../services/reports.service';
@@ -35,7 +35,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
   // Pagination
   currentPage = 1;
-  pageSize = 15;
+  pageSize = 10;
   readonly pageSizes = [10, 15, 25, 50, 100];
 
   // In-app modal dialog
@@ -60,11 +60,16 @@ export class ReportsComponent implements OnInit, OnDestroy {
   };
   manualFormError = '';
 
-  constructor(private reportsService: ReportsService) {}
+  constructor(
+    private reportsService: ReportsService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
+    this.reportsService.fetchReportsFromBackend();
     this.subscription = this.reportsService.records$.subscribe(records => {
       this.records = records;
+      this.cdr.detectChanges();
     });
   }
 
@@ -236,7 +241,10 @@ export class ReportsComponent implements OnInit, OnDestroy {
       productId: pId,
       productName: pName,
       eventType: this.manualForm.eventType,
-      quantityChange: this.manualForm.eventType === 'STOCK_TRANSFERRED' ? -qty : qty,
+      quantityChange:
+        this.manualForm.eventType === 'STOCK_TRANSFERRED' || this.manualForm.eventType === 'DISTRIBUTION'
+          ? -qty
+          : qty,
       previousStock: 0,
       newStock: qty,
       location: this.manualForm.location,
@@ -287,6 +295,8 @@ export class ReportsComponent implements OnInit, OnDestroy {
         return 'badge-added';
       case 'STOCK_TRANSFERRED':
         return 'badge-transferred';
+      case 'DISTRIBUTION':
+        return 'badge-distribution';
       case 'PRODUCT_UPDATED':
         return 'badge-updated';
       case 'PRODUCT_DELETED':

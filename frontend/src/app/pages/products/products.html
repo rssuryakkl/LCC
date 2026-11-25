@@ -51,22 +51,50 @@
 
     </div>
 
-    <!-- Search -->
+    <!-- Search & View Toggle -->
     <div class="products-toolbar">
       <input
         type="search"
         class="product-search"
-        placeholder="Search by Product, ID, Producr Name, or location..."
+        placeholder="Search by Product, ID, Product Name, or location..."
         [(ngModel)]="searchText"
         aria-label="Search products"
       />
+
+      <div class="view-toggle" role="group" aria-label="View mode">
+        <button
+          type="button"
+          class="view-toggle-btn"
+          [class.active]="viewMode === 'box'"
+          (click)="viewMode = 'box'"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          Box View
+        </button>
+        <button
+          type="button"
+          class="view-toggle-btn"
+          [class.active]="viewMode === 'table'"
+          (click)="viewMode = 'table'"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18"></path>
+            <path d="M3 12h18"></path>
+            <path d="M3 18h18"></path>
+          </svg>
+          Table View
+        </button>
+      </div>
     </div>
 
-    <!-- Product Cards -->
-    <div
-      class="products-grid"
-      *ngIf="filteredProducts.length > 0; else emptyProducts"
-    >
+    <ng-container *ngIf="filteredProducts.length > 0; else emptyProducts">
+      <!-- Product Box / Card View -->
+      <div class="products-grid" *ngIf="viewMode === 'box'">
 
       <article
         class="product-card"
@@ -154,7 +182,52 @@
 
       </article>
 
-    </div>
+      </div>
+
+      <!-- Product Table View -->
+      <div class="table-container" *ngIf="viewMode === 'table'">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Product ID</th>
+              <th>Product Name</th>
+              <th>Available Stock</th>
+              <th>Received Date</th>
+              <th>Updated By</th>
+              <th>Location</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let product of filteredProducts; trackBy: trackByProductId">
+              <td>
+                <span class="table-id-badge">{{ product.productId }}</span>
+              </td>
+              <td>
+                <div class="table-product-cell">
+                  <img *ngIf="product.image" class="table-thumb" [src]="product.image" [alt]="product.name" />
+                  <strong>{{ product.name }}</strong>
+                </div>
+              </td>
+              <td>
+                <span class="table-qty" [class.stock-danger]="product.quantity < 20">
+                  {{ product.quantity }} PCS
+                </span>
+                <span class="table-low-tag" *ngIf="product.quantity < 20">Low</span>
+              </td>
+              <td>{{ product.receivedDate | date:'dd-MM-yyyy' }}</td>
+              <td>{{ product.updatedBy || product.addedBy || 'Admin' }}</td>
+              <td>{{ product.location || 'Not assigned' }}</td>
+              <td>
+                <button type="button" class="table-edit-btn" (click)="editProduct(product)">
+                  Edit
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </ng-container>
 
     <!-- Empty State -->
     <ng-template #emptyProducts>

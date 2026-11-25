@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { DashboardService, DashboardResponse } from '../../services/dashboard.service';
 import { LccService } from '../../services/lcc.service';
@@ -24,7 +25,7 @@ export interface ActivityItem {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
@@ -164,7 +165,7 @@ export class Dashboard implements OnInit, OnDestroy {
           }
 
           if (res.recentActivities && res.recentActivities.length > 0) {
-            this.activities = res.recentActivities.slice(0, 2).map(a => ({
+            this.activities = res.recentActivities.slice(0, 3).map(a => ({
               title: a.title,
               description: a.description,
               time: this.formatActivityTime(a.date, a.time, a.timestamp),

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -29,6 +29,7 @@ export interface AppModalDialog {
 export class LccComponent implements OnInit, OnDestroy {
   items: LccTransferItem[] = [];
   searchText = '';
+  viewMode: 'box' | 'table' = 'box';
   private subscription?: Subscription;
 
   modalDialog: AppModalDialog = {
@@ -42,12 +43,15 @@ export class LccComponent implements OnInit, OnDestroy {
     private lccService: LccService,
     private reportsService: ReportsService,
     private distributionService: DistributionService,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
+    this.lccService.fetchTransfers();
     this.subscription = this.lccService.items$.subscribe(items => {
       this.items = items;
+      this.cdr.detectChanges();
     });
   }
 
@@ -248,12 +252,17 @@ export class LccComponent implements OnInit, OnDestroy {
   }
   // ==================== TRANSFER TO DISTRIBUTION ====================
   showDistributionTransferModal = false;
+  distSubmitting = false;
+  distFormError = '';
   distTransferForm = {
     selectedItemId: '' as string | number,
     date: this.getTodayDate(),
     transferredBy: '',
-    receiver: '',
-    quantity: null as number | null
+    volunteerName: '',
+    volunteerContact: '',
+    location: '',
+    quantity: null as number | null,
+    remarks: ''
   };
 
   get availableLccItems(): LccTransferItem[] {
@@ -280,131 +289,122 @@ export class LccComponent implements OnInit, OnDestroy {
     return today.toISOString().split('T')[0];
   }
 
-  private formatDateForDistribution(dateStr: string): string {
-    if (!dateStr) return '';
-    const parts = dateStr.split('-');
-    if (parts.length === 3 && parts[0].length === 4) {
-      return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  onDistProductSelect(): void {
+    const prod = this.selectedDistTransferProduct;
+    if (prod) {
+      this.distTransferForm.location = prod.location || 'LCC';
     }
-    return dateStr;
   }
 
   openDistributionTransferModal(): void {
     const available = this.availableLccItems;
+    const first = available.length > 0 ? available[0] : undefined;
+    this.distFormError = '';
     this.distTransferForm = {
-      selectedItemId: available.length > 0 ? available[0].id : '',
+      selectedItemId: first ? first.id : '',
       date: this.getTodayDate(),
       transferredBy: '',
-      receiver: '',
-      quantity: null
+      volunteerName: '',
+      volunteerContact: '',
+      location: first?.location || '',
+      quantity: null,
+      remarks: ''
     };
     this.showDistributionTransferModal = true;
   }
 
   closeDistributionTransferModal(): void {
     this.showDistributionTransferModal = false;
+    this.distFormError = '';
   }
 
   confirmDistributionTransfer(): void {
+    this.distFormError = '';
     const product = this.selectedDistTransferProduct;
     const quantity = Number(this.distTransferForm.quantity);
     const transferredBy = this.distTransferForm.transferredBy.trim();
-    const receiver = this.distTransferForm.receiver.trim();
+    const volunteerName = this.distTransferForm.volunteerName.trim();
+    const volunteerContact = this.distTransferForm.volunteerContact.trim();
+    const contactDigits = volunteerContact.replace(/[\s\-+()]/g, '');
+    const location = this.distTransferForm.location.trim() || product?.location || 'LCC';
     const transferDate = this.distTransferForm.date;
+    const remarks = this.distTransferForm.remarks.trim();
 
     if (!product) {
-      this.showWarning('Select Product', 'Please select a product from LCC inventory to transfer.');
+      this.distFormError = 'Please select a product from LCC inventory to transfer.';
       return;
     }
 
-    if (!transferDate || !transferredBy || !receiver || !this.distTransferForm.quantity) {
-      this.showWarning('Required Fields', 'Please complete all required fields.');
+    if (!transferDate) {
+      this.distFormError = 'Please select the distribution date.';
       return;
     }
 
-    if (
-      !Number.isSafeInteger(quantity) ||
-      quantity < 1 ||
-      quantity > product.quantity
-    ) {
-      this.showWarning('Invalid Quantity', `Enter a valid quantity within available LCC stock (${product.quantity} PCS).`);
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      this.distFormError = 'Please enter a valid positive whole quantity.';
       return;
     }
 
-    const remainingQty = product.quantity - quantity;
-    if (remainingQty <= 0) {
-      this.lccService.deleteTransfer(product.id);
-    } else {
-      this.lccService.updateItem({
-        ...product,
-        quantity: remainingQty
-      });
+    if (quantity > product.quantity) {
+      this.distFormError = `Only ${product.quantity} PCS available in LCC.`;
+      return;
     }
 
-    this.distributionService.addDistribution({
-      product: product.name,
-      productId: product.productId || '',
-      quantity: quantity,
-      volunteer: transferredBy,
-      receiver: receiver,
-      date: this.formatDateForDistribution(transferDate),
-      status: 'Assigned',
-      location: product.location || 'LCC'
-    });
+    if (!transferredBy) {
+      this.distFormError = 'Please enter who transferred the stock (Transferred By).';
+      return;
+    }
 
-    this.reportsService.recordEntry({
-      productId: product.productId || '',
-      productName: product.name,
-      eventType: 'STOCK_TRANSFERRED',
-      eventTitle: 'Transferred to Distribution',
-      quantityChange: -quantity,
-      previousStock: product.quantity,
-      newStock: Math.max(0, remainingQty),
-      location: product.location || 'LCC',
-      updatedBy: transferredBy,
-      remarks: `Transferred to Distribution (${receiver})`,
-      date: transferDate
-    });
+    if (!volunteerName) {
+      this.distFormError = 'Please enter the volunteer name.';
+      return;
+    }
 
-    this.closeDistributionTransferModal();
+    if (!volunteerContact || !/^\d{10,15}$/.test(contactDigits)) {
+      this.distFormError = 'Please enter a valid 10 to 15 digit volunteer contact number.';
+      return;
+    }
 
-    this.showSuccess(
-      'Transferred to Distribution Successfully!',
-      'Product stock has been transferred from LCC to Distribution.',
-      [
-        { label: 'Product', value: `${product.productId ? product.productId + ' (' + product.name + ')' : product.name}` },
-        { label: 'Quantity Transferred', value: `${quantity} PCS` },
-        { label: 'Remaining LCC Stock', value: `${Math.max(0, remainingQty)} PCS` },
-        { label: 'Transferred By', value: transferredBy },
-        { label: 'Receiver / Destination', value: receiver }
-      ]
-    );
-  }
+    this.distSubmitting = true;
+    this.distributionService
+      .createDistribution({
+        productId: product.productId,
+        productName: product.name,
+        quantity,
+        transferredBy,
+        volunteerName,
+        volunteerContact,
+        location,
+        date: transferDate,
+        remarks
+      })
+      .subscribe({
+        next: res => {
+          this.distSubmitting = false;
+          this.lccService.fetchTransfers();
+          this.reportsService.fetchReportsFromBackend();
+          this.closeDistributionTransferModal();
 
-  resetAllData(): void {
-    this.showConfirm(
-      'Reset All Data?',
-      'Are you sure you want to reset and clear all entered products and transfer data? This action cannot be undone.',
-      () => {
-        try {
-          if (typeof window !== 'undefined' && window.localStorage) {
-            localStorage.removeItem('warehouse_products');
-            localStorage.removeItem('lcc_transferred_items');
-            localStorage.removeItem('lcc_distribution_records');
-            localStorage.removeItem('lcc_reports_records');
-          }
-        } catch (e) {
-          console.error('Failed to clear data', e);
+          const remainingQty = res.remainingLccStock ?? Math.max(0, product.quantity - quantity);
+          this.showSuccess(
+            'Transferred to Distribution Successfully!',
+            'Product stock has been transferred from LCC to Distribution in database.',
+            [
+              { label: 'Product', value: `${product.productId ? product.productId + ' (' + product.name + ')' : product.name}` },
+              { label: 'Quantity Transferred', value: `${quantity} PCS` },
+              { label: 'Remaining LCC Stock', value: `${remainingQty} PCS` },
+              { label: 'Transferred By', value: transferredBy },
+              { label: 'Volunteer', value: `${volunteerName} (${volunteerContact})` }
+            ]
+          );
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          this.distSubmitting = false;
+          this.distFormError = err.error?.message || 'Failed to transfer stock to Distribution.';
+          this.cdr.detectChanges();
         }
-        this.items = [];
-        this.lccService.clearAll();
-        this.distributionService.clearAll();
-        this.reportsService.clearAllRecords();
-        this.showSuccess('Data Reset Complete', 'All entered products, LCC items, and report records have been cleared successfully.');
-      },
-      'Yes, Reset All',
-      'error'
-    );
+      });
   }
 
   goBackToProducts(): void {
