@@ -1,0 +1,20 @@
+<div class="access-denied-page">
+  <div class="access-denied-card">
+    <div class="denied-icon">🔒</div>
+    <span class="denied-code">403 • RESTRICTED ACCESS</span>
+    <h1>Access Denied</h1>
+    <p>
+      Your current role (<strong>{{ roleLabel }}</strong>) does not have permission to view
+      <strong>{{ restrictedModule | titlecase }}</strong>.
+    </p>
+    <p class="denied-hint">
+      Contact your Administrator in Settings if you need access to this page.
+    </p>
+
+    <div class="denied-actions">
+      <button type="button" class="btn-primary" (click)="goToAllowedPage()">
+        Go to Authorized Page
+      </button>
+    </div>
+  </div>
+</div>

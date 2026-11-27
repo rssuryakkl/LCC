@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
 import { ReportEventType, ReportRecord, ReportsService } from '../../services/reports.service';
 
 export interface AppModalDialog {
@@ -62,8 +63,21 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
   constructor(
     private reportsService: ReportsService,
+    private authService: AuthService,
     private cdr: ChangeDetectorRef
   ) {}
+
+  get canDeleteReports(): boolean {
+    return this.authService.hasModuleAccess('reports', 'delete');
+  }
+
+  get isViewOnlyReports(): boolean {
+    return (
+      !this.authService.hasModuleAccess('reports', 'create') &&
+      !this.authService.hasModuleAccess('reports', 'edit') &&
+      !this.canDeleteReports
+    );
+  }
 
   ngOnInit(): void {
     this.reportsService.fetchReportsFromBackend();
@@ -257,22 +271,11 @@ export class ReportsComponent implements OnInit, OnDestroy {
     this.showSuccess('Record Added', `Report entry for ${pId} (${pName}) was successfully saved.`);
   }
 
-  // ==================== CLEAR RECORDS ====================
-
-  clearAllRecords(): void {
-    this.showConfirm(
-      'Clear All Report Logs?',
-      'Are you sure you want to delete all line-by-line recorded history from reports? This action cannot be undone.',
-      () => {
-        this.reportsService.clearAllRecords();
-        this.showSuccess('Reports Cleared', 'All report records have been cleared successfully.');
-      },
-      'Yes, Clear All',
-      'error'
-    );
-  }
-
   deleteSingleRecord(record: ReportRecord): void {
+    if (!this.canDeleteReports) {
+      this.showWarning('View Only Access', 'You do not have permission to delete report records.');
+      return;
+    }
     this.showConfirm(
       'Delete Record?',
       `Are you sure you want to delete report record #${record.id}?`,

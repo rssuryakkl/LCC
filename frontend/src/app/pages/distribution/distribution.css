@@ -110,6 +110,8 @@
   grid-template-columns:
     repeat(3, minmax(0, 1fr));
 
+  align-items: stretch;
+
   gap: 20px;
 
   margin-bottom: 30px;
@@ -124,9 +126,7 @@
 .stat-card {
   position: relative;
 
-  min-height: 150px;
-
-  padding: 28px 30px;
+  padding: 22px 26px;
 
   box-sizing: border-box;
 
@@ -135,13 +135,12 @@
   justify-content: space-between;
 
   gap: 20px;
-  background: linear-gradient(180deg, #fff8dc 0%, #fffdf8 45px, #ffffff 90px);
 
-  background: #ffffff;
+  background: linear-gradient(180deg, #fff8dc 0%, #fffdf8 52px, #ffffff 100px);
 
   border: 1px solid #eeeeee;
 
-  border-top: 5px solid #F9E662;;
+  border-top: 5px solid #F9E662;
 
   border-radius: 17px;
 
@@ -151,7 +150,6 @@
   transition:
     box-shadow 0.2s ease,
     transform 0.2s ease;
-    background: linear-gradient(180deg, #fff8dc 0%, #fffdf8 52px, #ffffff 100px);
 }
 
 
@@ -217,7 +215,7 @@
 
 
 .stat-content strong {
-  margin-top: 8px;
+  margin-top: 6px;
 
   font-size: 32px;
 
@@ -230,7 +228,7 @@
 
 
 .stat-content small {
-  margin-top: 8px;
+  margin-top: 6px;
 
   font-size: 12px;
 
@@ -1110,9 +1108,7 @@ td strong {
 
 
   .stat-card {
-    min-height: 135px;
-
-    padding: 22px;
+    padding: 20px;
   }
 
 
@@ -1480,16 +1476,18 @@ td strong {
 .stat-content-full {
   flex: 1;
   min-width: 0;
+  gap: 3px;
+}
+
+.stat-content-full small {
+  margin-top: 2px;
 }
 
 .volunteer-supply-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 76px;
-  overflow-y: auto;
-  margin: 4px 0 2px;
-  padding-right: 4px;
+  gap: 4px;
+  margin: 2px 0;
 }
 
 .volunteer-supply-row {
@@ -1497,17 +1495,18 @@ td strong {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 4px 8px;
-  border-radius: 8px;
+  padding: 3px 8px;
+  border-radius: 7px;
   background: rgba(255, 244, 199, 0.55);
-  font-size: 13px;
+  font-size: 12.5px;
+  line-height: 1.25;
 }
 
 .volunteer-supply-row .vol-name {
   margin: 0;
   color: #263548;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 12.5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1517,7 +1516,7 @@ td strong {
   margin: 0;
   color: #9a7900;
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: 12px;
   white-space: nowrap;
 }
 

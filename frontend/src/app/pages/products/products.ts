@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { LccService } from '../../services/lcc.service';
 import { ReportsService } from '../../services/reports.service';
 import { ProductService, Product as ApiProduct } from '../../services/product.service';
+import { AuthService } from '../../services/auth.service';
 
 interface Product {
   _id?: string;
@@ -163,8 +164,17 @@ export class Products implements OnInit {
     private lccService: LccService,
     private reportsService: ReportsService,
     private productService: ProductService,
+    private authService: AuthService,
     private cdr: ChangeDetectorRef
   ) {}
+
+  get canCreateProducts(): boolean {
+    return this.authService.hasModuleAccess('products', 'create');
+  }
+
+  get canEditProducts(): boolean {
+    return this.authService.hasModuleAccess('products', 'edit');
+  }
 
   ngOnInit(): void {
     // Clean legacy storage keys

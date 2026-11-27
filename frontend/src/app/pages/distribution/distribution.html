@@ -11,6 +11,7 @@
       </div>
 
       <button
+        *ngIf="canCreateDistribution"
         class="new-distribution-btn"
         type="button"
         (click)="openDistributionModal()"
@@ -39,12 +40,12 @@
 
         <ng-container *ngIf="suppliedVolunteers.length > 0; else noSuppliedVols">
           <div class="volunteer-supply-list">
-            <div class="volunteer-supply-row" *ngFor="let v of suppliedVolunteers">
+            <div class="volunteer-supply-row" *ngFor="let v of topSuppliedVolunteers">
               <span class="vol-name">{{ v.name }}</span>
               <span class="vol-count">{{ v.quantity }} PCS • {{ v.fastestLabel }}</span>
             </div>
           </div>
-          <small>Shortest delivery time • {{ suppliedVolunteers.length }} volunteer(s)</small>
+          <small>{{ suppliedVolunteers.length > 2 ? 'Top 2 fastest' : 'Shortest delivery time' }} • {{ suppliedVolunteers.length }} volunteer(s)</small>
         </ng-container>
 
         <ng-template #noSuppliedVols>
@@ -115,6 +116,10 @@
       </div>
     </div>
 
+    <div class="form-error-banner" *ngIf="statusError" style="margin: 12px 24px 0;">
+      {{ statusError }}
+    </div>
+
     <!-- TABLE VIEW -->
     <div class="table-container" *ngIf="viewMode === 'table'">
       <table>
@@ -168,6 +173,7 @@
                 [ngClass]="getStatusClass(distribution.status)"
                 [ngModel]="distribution.status"
                 (ngModelChange)="onStatusChange(distribution, $event)"
+                [disabled]="!canEditDistribution"
                 aria-label="Distribution status"
               >
                 <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>

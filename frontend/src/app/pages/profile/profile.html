@@ -1,0 +1,221 @@
+<!-- Side-Opening Profile Drawer -->
+<div
+  class="profile-drawer-backdrop"
+  *ngIf="isOpen"
+  (click)="closeDrawer()"
+>
+  <aside
+    class="profile-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-label="User Profile"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="profile-drawer-header">
+      <div class="profile-drawer-header-left">
+        <button
+          *ngIf="drawerView !== 'profile'"
+          type="button"
+          class="drawer-back-btn"
+          (click)="backToProfile()"
+          aria-label="Back to profile"
+        >
+          &#8592;
+        </button>
+        <div class="profile-drawer-title">
+          <span class="drawer-eyebrow">{{ isAdmin ? 'Admin Account' : 'Account' }}</span>
+          <h3>{{ drawerTitle }}</h3>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="profile-close-btn"
+        (click)="closeDrawer()"
+        aria-label="Close profile panel"
+      >
+        &times;
+      </button>
+    </div>
+
+    <!-- PROFILE VIEW -->
+    <ng-container *ngIf="drawerView === 'profile'">
+      <div class="profile-hero">
+        <div class="profile-avatar-lg">{{ profileInitials }}</div>
+        <div class="profile-hero-text">
+          <h4>{{ displayName }}</h4>
+          <p class="profile-handle" *ngIf="currentUser?.username">@{{ currentUser?.username }}</p>
+          <span class="profile-role-pill" [class.admin-pill]="isAdmin">{{ roleLabel }}</span>
+        </div>
+      </div>
+
+      <div class="settings-alert error" *ngIf="adminBannerError" style="margin: 12px 22px 0;">
+        {{ adminBannerError }}
+      </div>
+      <div class="settings-alert success" *ngIf="adminBannerMessage" style="margin: 12px 22px 0;">
+        {{ adminBannerMessage }}
+      </div>
+
+      <div class="profile-details-card">
+        <button
+          *ngIf="canEditProfile"
+          type="button"
+          class="profile-edit-pencil-btn"
+          (click)="toggleInlineProfileEdit()"
+          [title]="isEditingProfile ? 'Cancel edit' : 'Edit profile details'"
+          [attr.aria-label]="isEditingProfile ? 'Cancel edit' : 'Edit profile details'"
+        >
+          <svg *ngIf="!isEditingProfile" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          <span *ngIf="isEditingProfile" class="cancel-x">&times;</span>
+        </button>
+
+        <div class="settings-alert error" *ngIf="profileError" style="margin: 8px 0 6px;">{{ profileError }}</div>
+        <div class="settings-alert success" *ngIf="profileMessage" style="margin: 8px 0 6px;">{{ profileMessage }}</div>
+
+        <ng-container *ngIf="!isEditingProfile">
+          <div class="profile-detail-row">
+            <span class="detail-label">Full Name</span>
+            <strong class="detail-value">{{ displayName }}</strong>
+          </div>
+          <div class="profile-detail-row">
+            <span class="detail-label">Username</span>
+            <strong class="detail-value">{{ currentUser?.username || '—' }}</strong>
+          </div>
+          <div class="profile-detail-row">
+            <span class="detail-label">Email</span>
+            <strong class="detail-value">{{ currentUser?.email || '—' }}</strong>
+          </div>
+          <div class="profile-detail-row">
+            <span class="detail-label">Mobile Number</span>
+            <strong class="detail-value">{{ currentUser?.mobileNumber || '—' }}</strong>
+          </div>
+          <div class="profile-detail-row">
+            <span class="detail-label">Role &amp; Access</span>
+            <strong class="detail-value">{{ roleLabel }}</strong>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="isEditingProfile">
+          <div class="inline-edit-fields">
+            <div class="settings-field">
+              <label for="inlineFullName">Full Name</label>
+              <input id="inlineFullName" type="text" [(ngModel)]="editFullName" placeholder="Full Name" />
+            </div>
+
+            <div class="settings-field">
+              <label for="inlineEmail">Email</label>
+              <input id="inlineEmail" type="email" [(ngModel)]="editEmail" placeholder="Email address" />
+            </div>
+
+            <div class="settings-field">
+              <label for="inlineMobile">Mobile Number</label>
+              <input id="inlineMobile" type="text" [(ngModel)]="editMobileNumber" placeholder="10-15 digit mobile number" />
+            </div>
+
+            <div class="inline-edit-actions">
+              <button
+                type="button"
+                class="inline-cancel-btn"
+                (click)="cancelInlineProfileEdit()"
+                [disabled]="savingProfile"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="inline-save-btn"
+                (click)="saveProfileSettings()"
+                [disabled]="savingProfile"
+              >
+                {{ savingProfile ? 'Saving...' : 'Save' }}
+              </button>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+
+      <div class="profile-actions-list" *ngIf="canAccessSettings">
+        <button
+          type="button"
+          class="drawer-settings-btn"
+          (click)="goToSettingsPage()"
+        >
+          <span class="settings-btn-left">
+            <span class="settings-icon-wrap">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </span>
+            <span class="settings-btn-text">
+              <strong>Settings</strong>
+              <small>Manage users, roles &amp; permissions</small>
+            </span>
+          </span>
+          <span class="settings-arrow">&#8250;</span>
+        </button>
+      </div>
+    </ng-container>
+
+    <!-- SETTINGS VIEW (EMPTY) -->
+    <div class="settings-body" *ngIf="drawerView === 'settings'">
+      <div class="settings-empty-state">
+        <p>No settings configured yet.</p>
+      </div>
+    </div>
+
+    <!-- ADMIN CONTROLS VIEW -->
+    <div class="settings-body" *ngIf="drawerView === 'admin'">
+      <div class="settings-alert error" *ngIf="adminBannerError">{{ adminBannerError }}</div>
+      <div class="settings-alert success" *ngIf="adminBannerMessage">{{ adminBannerMessage }}</div>
+
+      <div class="settings-section-card">
+        <div class="admin-users-header">
+          <h4>User Access Management</h4>
+          <button type="button" class="refresh-users-btn" (click)="loadAdminUsers()" [disabled]="loadingUsers">
+            {{ loadingUsers ? 'Loading...' : 'Refresh' }}
+          </button>
+        </div>
+
+        <div class="admin-user-item" *ngFor="let u of usersList">
+          <div class="admin-user-meta">
+            <strong>{{ u.fullName || u.name || u.username }}</strong>
+            <small>@{{ u.username }} • {{ u.email }}</small>
+          </div>
+          <button
+            type="button"
+            class="role-toggle-btn"
+            [class.is-admin]="(u.role || 'user').toLowerCase() === 'admin'"
+            (click)="toggleUserRole(u)"
+            [disabled]="updatingUserId === u.id"
+          >
+            {{
+              updatingUserId === u.id
+                ? 'Saving...'
+                : (u.role || 'user').toLowerCase() === 'admin'
+                  ? 'Admin'
+                  : 'Make Admin'
+            }}
+          </button>
+        </div>
+
+        <p class="empty-users-note" *ngIf="!loadingUsers && usersList.length === 0">
+          No user accounts found.
+        </p>
+      </div>
+    </div>
+
+    <div class="profile-drawer-footer">
+      <button type="button" class="drawer-logout-btn" (click)="onLogout()">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+        Log out
+      </button>
+    </div>
+  </aside>
+</div>

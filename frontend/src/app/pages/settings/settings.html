@@ -1,0 +1,339 @@
+<div class="settings-page">
+  <!-- PAGE HEADER -->
+  <header class="settings-header">
+    <div class="header-text">
+      <h1>Settings &amp; Access Control</h1>
+      <p>Manage registered users, assign roles, and configure module-level permissions.</p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="refresh-btn" (click)="loadUsers()" [disabled]="loading">
+        {{ loading ? 'Refreshing...' : '↻ Refresh Users' }}
+      </button>
+    </div>
+  </header>
+
+  <!-- STATUS BANNERS -->
+  <div class="feedback-banner success" *ngIf="bannerSuccess">
+    <span>✓ {{ bannerSuccess }}</span>
+    <button type="button" class="banner-close" (click)="bannerSuccess = ''">×</button>
+  </div>
+
+  <div class="feedback-banner error" *ngIf="bannerError">
+    <span>⚠ {{ bannerError }}</span>
+    <button type="button" class="banner-close" (click)="bannerError = ''">×</button>
+  </div>
+
+  <!-- SUMMARY STATS -->
+  <section class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">👥</div>
+      <div class="stat-content">
+        <span>Registered Users</span>
+        <strong>{{ totalUsersCount }}</strong>
+        <small>All accounts</small>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <div class="stat-content">
+        <span>Active Access</span>
+        <strong>{{ activeUsersCount }}</strong>
+        <small>Enabled accounts</small>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">🛡️</div>
+      <div class="stat-content">
+        <span>Managers</span>
+        <strong>{{ managersCount }}</strong>
+        <small>Operational + View Reports</small>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">🚚</div>
+      <div class="stat-content">
+        <span>Normal Users</span>
+        <strong>{{ normalUsersCount }}</strong>
+        <small>Distribution &amp; Profile only</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- USER MANAGEMENT CARD -->
+  <section class="users-card">
+    <div class="users-card-header">
+      <div>
+        <h2>User Role &amp; Permission Management</h2>
+        <p>Assign roles (Normal User, Manager, Admin), toggle account access, and customize module permissions.</p>
+      </div>
+
+      <div class="toolbar-controls">
+        <div class="search-box">
+          <input
+            type="search"
+            [(ngModel)]="searchText"
+            placeholder="Search name, username, or email..."
+            aria-label="Search registered users"
+          />
+        </div>
+
+        <select class="filter-select" [(ngModel)]="roleFilter" aria-label="Filter by role">
+          <option value="ALL">All Roles</option>
+          <option value="user">Normal User</option>
+          <option value="manager">Manager</option>
+          <option value="admin">Admin</option>
+        </select>
+
+        <select class="filter-select" [(ngModel)]="statusFilter" aria-label="Filter by status">
+          <option value="ALL">All Status</option>
+          <option value="ACTIVE">Active</option>
+          <option value="DISABLED">Disabled</option>
+        </select>
+
+        <button
+          *ngIf="searchText || roleFilter !== 'ALL' || statusFilter !== 'ALL'"
+          type="button"
+          class="reset-filter-btn"
+          (click)="clearFilters()"
+        >
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>User Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Account Status</th>
+            <th>Allowed Pages</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let u of filteredUsers">
+            <td>
+              <div class="user-identity">
+                <div class="user-avatar">{{ getUserInitials(u) }}</div>
+                <div class="user-meta">
+                  <strong>
+                    {{ u.fullName || u.name || u.username }}
+                    <span class="self-tag" *ngIf="isSelfUser(u)">You</span>
+                  </strong>
+                  <small>&#64;{{ u.username }}</small>
+                </div>
+              </div>
+            </td>
+
+            <td>{{ u.email }}</td>
+
+            <td>
+              <span
+                class="role-badge"
+                [class.role-admin]="u.role === 'admin'"
+                [class.role-manager]="u.role === 'manager'"
+                [class.role-user]="u.role === 'user'"
+              >
+                {{ getRoleLabel(u.role) }}
+              </span>
+            </td>
+
+            <td>
+              <div class="status-cell">
+                <button
+                  type="button"
+                  class="status-switch"
+                  [class.active]="u.isActive !== false"
+                  [disabled]="togglingUserId === u.id || isSelfUser(u)"
+                  (click)="quickToggleStatus(u)"
+                  [title]="isSelfUser(u) ? 'Cannot disable your own Admin account' : 'Toggle account access'"
+                >
+                  <span class="switch-knob"></span>
+                </button>
+                <span class="status-label" [class.disabled]="u.isActive === false">
+                  {{ u.isActive !== false ? 'Active' : 'Disabled' }}
+                </span>
+              </div>
+            </td>
+
+            <td>
+              <div class="module-badges">
+                <span class="mod-pill" *ngFor="let b of getEnabledModuleBadges(u)">
+                  {{ b.label }}<em *ngIf="b.viewOnly"> (View)</em>
+                </span>
+                <span class="no-access-text" *ngIf="getEnabledModuleBadges(u).length === 0">
+                  No pages enabled
+                </span>
+              </div>
+            </td>
+
+            <td>
+              <button
+                type="button"
+                class="manage-btn"
+                (click)="openPermissionEditor(u)"
+              >
+                Manage Permissions
+              </button>
+            </td>
+          </tr>
+
+          <tr *ngIf="!loading && filteredUsers.length === 0">
+            <td colspan="6" class="empty-row">
+              No registered users match your current filters.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ROLE & PERMISSION MANAGEMENT MODAL -->
+  <div class="modal-overlay" *ngIf="selectedUser" (click)="closePermissionEditor()">
+    <div class="permission-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-user-summary">
+          <div class="modal-avatar">{{ getUserInitials(selectedUser) }}</div>
+          <div>
+            <h3>{{ selectedUser.fullName || selectedUser.name || selectedUser.username }}</h3>
+            <p>&#64;{{ selectedUser.username }} • {{ selectedUser.email }}</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close" (click)="closePermissionEditor()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="feedback-banner error" *ngIf="editorError">
+          <span>⚠ {{ editorError }}</span>
+        </div>
+
+        <!-- Role & Account Status Controls -->
+        <div class="control-grid">
+          <div class="control-box">
+            <label for="roleSelect">Assigned Role</label>
+            <div class="role-row">
+              <select
+                id="roleSelect"
+                [ngModel]="editRole"
+                (ngModelChange)="onRoleDropdownChange($event)"
+                [disabled]="isSelfUser(selectedUser)"
+              >
+                <option value="user">Normal User</option>
+                <option value="manager">Manager</option>
+                <option value="admin">Admin</option>
+              </select>
+              <button type="button" class="reset-defaults-btn" (click)="resetToRoleDefaults()">
+                Reset Defaults
+              </button>
+            </div>
+            <small class="control-hint" *ngIf="editRole === 'user'">
+              Default: Distribution &amp; Profile only.
+            </small>
+            <small class="control-hint" *ngIf="editRole === 'manager'">
+              Default: Operational modules + Reports strictly View Only (no delete/modify, no Settings).
+            </small>
+            <small class="control-hint" *ngIf="editRole === 'admin'">
+              Full access across all modules including User &amp; Role Management.
+            </small>
+          </div>
+
+          <div class="control-box">
+            <label>Account Access Status</label>
+            <div class="account-toggle-row">
+              <button
+                type="button"
+                class="status-switch large"
+                [class.active]="editIsActive"
+                [disabled]="isSelfUser(selectedUser)"
+                (click)="editIsActive = !editIsActive"
+              >
+                <span class="switch-knob"></span>
+              </button>
+              <span class="toggle-status-text" [class.disabled]="!editIsActive">
+                {{ editIsActive ? 'Enabled (Can Sign In)' : 'Disabled (Blocked)' }}
+              </span>
+            </div>
+            <small class="control-hint" *ngIf="isSelfUser(selectedUser)">
+              Self-protection: your current Admin role &amp; access stay active.
+            </small>
+          </div>
+        </div>
+
+        <!-- Module Permission Matrix -->
+        <div class="matrix-card">
+          <div class="matrix-header">
+            <h4>Module &amp; Action Permissions</h4>
+            <span>Configure page visibility and View / Create / Edit / Delete access</span>
+          </div>
+
+          <div class="matrix-table-wrap">
+            <table class="matrix-table">
+              <thead>
+                <tr>
+                  <th>Module</th>
+                  <th class="center">Access</th>
+                  <th class="center" *ngFor="let act of crudActions">{{ act.label }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let mod of moduleMetaList" [class.locked-row]="isModuleLocked(mod.key)">
+                  <td>
+                    <div class="mod-cell">
+                      <strong>
+                        {{ mod.label }}
+                        <span class="lock-chip" *ngIf="mod.key === 'settings' && editRole !== 'admin'">Admin Only</span>
+                        <span class="lock-chip view-chip" *ngIf="mod.key === 'reports' && editRole === 'manager'">View Only</span>
+                      </strong>
+                      <small>{{ mod.description }}</small>
+                    </div>
+                  </td>
+
+                  <td class="center">
+                    <button
+                      type="button"
+                      class="status-switch"
+                      [class.active]="editPermissions[mod.key].enabled"
+                      [disabled]="isModuleLocked(mod.key)"
+                      (click)="toggleModuleEnabled(mod.key)"
+                      [attr.aria-label]="'Toggle ' + mod.label + ' access'"
+                    >
+                      <span class="switch-knob"></span>
+                    </button>
+                  </td>
+
+                  <td class="center" *ngFor="let act of crudActions">
+                    <input
+                      type="checkbox"
+                      class="perm-checkbox"
+                      [checked]="editPermissions[mod.key][act.key]"
+                      [disabled]="!editPermissions[mod.key].enabled || isActionLocked(mod.key, act.key) || (mod.key === 'profile' && act.key === 'delete')"
+                      (change)="toggleModuleAction(mod.key, act.key)"
+                      [attr.aria-label]="mod.label + ' ' + act.label"
+                    />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="cancel-btn" (click)="closePermissionEditor()" [disabled]="saving">
+          Cancel
+        </button>
+        <button type="button" class="save-btn" (click)="saveUserPermissions()" [disabled]="saving">
+          {{ saving ? 'Saving Changes...' : 'Save Changes' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

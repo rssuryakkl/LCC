@@ -1311,6 +1311,40 @@
   box-shadow: 0 0 0 2px #ffcc3240;
 }
 
+.otp-resend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  gap: 8px;
+}
+
+.forgot-link-btn,
+.otp-resend-btn {
+  border: none;
+  background: transparent;
+  padding: 4px 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0b3b60;
+  cursor: pointer;
+}
+
+.forgot-link-btn:hover,
+.otp-resend-btn:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.otp-resend-btn:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.forgot-reset-fields {
+  width: 100%;
+  margin-top: 4px;
+}
+
 /* DESKTOP PHOTO SIZE AND POSITION */
 @media (min-width: 993px) {
   .left .photo-slider {

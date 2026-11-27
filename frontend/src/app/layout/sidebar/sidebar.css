@@ -136,7 +136,7 @@
   border-radius: 2px;
 }
 
-/* Logout Action */
+/* Profile Tab Action */
 .nav-actions {
   display: flex;
   align-items: center;
@@ -144,27 +144,63 @@
   flex-shrink: 0;
 }
 
-.logout-btn {
+.profile-tab-btn {
   color: #0b3b60;
-  font-size: 17px;
-  font-weight: 600;
-  padding: 8px 18px;
-  border-radius: 22px;
-  border: 1.5px solid rgba(11, 59, 96, 0.4);
-  background: rgba(255, 255, 255, 0.25);
+  font-size: 16.5px;
+  font-weight: 650;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(11, 59, 96, 0.35);
+  background: rgba(255, 255, 255, 0.42);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   transition: all 0.2s ease;
 }
 
-.logout-btn:hover {
+.profile-tab-btn:hover,
+.profile-tab-btn.active-profile {
   background: #0b3b60;
   color: #ffffff;
   border-color: #0b3b60;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(11, 59, 96, 0.2);
+  box-shadow: 0 4px 12px rgba(11, 59, 96, 0.22);
 }
 
-.mobile-logout {
+.profile-avatar-sm {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #0b3b60;
+  color: #F9E662;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.4px;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.profile-tab-btn:hover .profile-avatar-sm,
+.profile-tab-btn.active-profile .profile-avatar-sm {
+  background: #F9E662;
+  color: #0b3b60;
+}
+
+.profile-chevron {
+  font-size: 12px;
+  opacity: 0.8;
+  transition: transform 0.2s ease;
+}
+
+.profile-chevron.open {
+  transform: rotate(180deg);
+}
+
+.mobile-profile-btn {
   display: none;
 }
 
@@ -232,7 +268,7 @@
     position: relative;
   }
 
-  .desktop-logout {
+  .desktop-profile-btn {
     display: none;
   }
 
@@ -240,18 +276,19 @@
     display: flex;
   }
 
-  .mobile-logout {
-    display: block;
+  .mobile-profile-btn {
+    display: inline-flex;
+    justify-content: center;
     width: 100%;
-    text-align: center;
-    margin-top: 10px;
-    background: rgba(220, 38, 38, 0.12);
-    color: #dc2626;
-    border-color: rgba(220, 38, 38, 0.3);
+    margin-top: 8px;
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.6);
+    color: #0b3b60;
+    border-color: rgba(11, 59, 96, 0.35);
   }
 
-  .mobile-logout:hover {
-    background: #dc2626;
+  .mobile-profile-btn:hover {
+    background: #0b3b60;
     color: #ffffff;
   }
 

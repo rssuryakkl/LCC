@@ -28,14 +28,30 @@
       >
         {{ item.name }}
       </a>
-      <button class="nav-link logout-btn mobile-logout" type="button" (click)="onLogout()">
-        Logout
+      <button
+        *ngIf="canViewProfile"
+        class="nav-link profile-tab-btn mobile-profile-btn"
+        type="button"
+        (click)="openProfileDrawer()"
+      >
+        <span class="profile-avatar-sm">{{ profileInitials }}</span>
+        <span>Profile</span>
       </button>
     </nav>
 
     <div class="nav-actions">
-      <button class="nav-link logout-btn desktop-logout" type="button" (click)="onLogout()">
-        Logout
+      <button
+        *ngIf="canViewProfile"
+        class="nav-link profile-tab-btn desktop-profile-btn"
+        [class.active-profile]="isProfileDrawerOpen"
+        type="button"
+        (click)="toggleProfileDrawer()"
+        [attr.aria-expanded]="isProfileDrawerOpen"
+        aria-label="Open profile drawer"
+      >
+        <span class="profile-avatar-sm">{{ profileInitials }}</span>
+        <span>Profile</span>
+        <span class="profile-chevron" [class.open]="isProfileDrawerOpen">&#9662;</span>
       </button>
 
       <!-- Mobile Hamburger Toggle -->
@@ -53,3 +69,8 @@
     </div>
   </div>
 </header>
+
+<app-profile
+  [isOpen]="isProfileDrawerOpen"
+  (closed)="closeProfileDrawer()"
+></app-profile>

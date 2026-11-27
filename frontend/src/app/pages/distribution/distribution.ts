@@ -12,6 +12,7 @@ import {
   ProofVerificationStatus
 } from '../../services/distribution.service';
 import { ReportsService } from '../../services/reports.service';
+import { AuthService } from '../../services/auth.service';
 
 interface DistributionProduct {
   id: any;
@@ -38,6 +39,7 @@ export class Distribution implements OnInit, OnDestroy {
   showModal = false;
   submitting = false;
   formError = '';
+  statusError = '';
   searchText = '';
   viewMode: 'box' | 'table' = 'table';
 
@@ -79,8 +81,17 @@ export class Distribution implements OnInit, OnDestroy {
     private lccService: LccService,
     private distributionService: DistributionService,
     private reportsService: ReportsService,
+    private authService: AuthService,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) { }
+
+  get canCreateDistribution(): boolean {
+    return this.authService.hasModuleAccess('distribution', 'create');
+  }
+
+  get canEditDistribution(): boolean {
+    return this.authService.hasModuleAccess('distribution', 'edit');
+  }
 
   ngOnInit(): void {
     this.loadingProducts = true;
@@ -233,6 +244,10 @@ export class Distribution implements OnInit, OnDestroy {
       }));
   }
 
+  get topSuppliedVolunteers() {
+    return this.suppliedVolunteers.slice(0, 2);
+  }
+
   private formatDuration(ms: number): string {
     const totalMinutes = Math.floor(ms / 60000);
     if (totalMinutes < 1) return '< 1m';
@@ -347,6 +362,7 @@ export class Distribution implements OnInit, OnDestroy {
   }
 
   onStatusChange(record: DistributionRecord, status: DistributionStatus): void {
+    this.statusError = '';
     if (status === 'Delivered' && record.proofVerification?.status !== 'Verified') {
       const prevStatus = record.status;
       record.status = 'Delivered';
@@ -365,14 +381,23 @@ export class Distribution implements OnInit, OnDestroy {
       return;
     }
 
+    const prevStatus = record.status;
     this.distributionService.updateStatus(record.id, status).subscribe({
       next: () => {
+        if (status === 'Cancelled' || prevStatus === 'Cancelled') {
+          this.lccService.fetchTransfers();
+          this.reportsService.fetchReportsFromBackend();
+        }
         this.cdr.markForCheck();
         this.cdr.detectChanges();
       },
       error: err => {
         console.error('Failed to update distribution status:', err);
+        this.statusError =
+          err.error?.message || 'Failed to update distribution status.';
         this.distributionService.fetchDistributions();
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       }
     });
   }
