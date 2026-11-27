@@ -71,7 +71,9 @@ export class ProductService {
     return this.http.get<{ success: boolean; count: number; transfers: any[] }>(`${this.baseUrl}/transfers`);
   }
 
-  deleteProduct(id: string): Observable<{ success: boolean; message: string }> {
-    return this.http.delete<{ success: boolean; message: string }>(`${this.baseUrl}/${id}`);
+  deleteProduct(id: string, reason: string): Observable<{ success: boolean; message: string }> {
+    return this.http.delete<{ success: boolean; message: string }>(`${this.baseUrl}/${id}`, {
+      body: { reason }
+    });
   }
 }

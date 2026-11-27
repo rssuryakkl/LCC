@@ -56,7 +56,7 @@
     <div class="stat-card">
       <div class="stat-icon">🚚</div>
       <div class="stat-content">
-        <span>Normal Users</span>
+        <span>Users</span>
         <strong>{{ normalUsersCount }}</strong>
         <small>Distribution &amp; Profile only</small>
       </div>
@@ -68,7 +68,7 @@
     <div class="users-card-header">
       <div>
         <h2>User Role &amp; Permission Management</h2>
-        <p>Assign roles (Normal User, Manager, Admin), toggle account access, and customize module permissions.</p>
+        <p>Assign roles (User, Manager, Admin), toggle account access, and customize module permissions.</p>
       </div>
 
       <div class="toolbar-controls">
@@ -83,7 +83,7 @@
 
         <select class="filter-select" [(ngModel)]="roleFilter" aria-label="Filter by role">
           <option value="ALL">All Roles</option>
-          <option value="user">Normal User</option>
+          <option value="user">User</option>
           <option value="manager">Manager</option>
           <option value="admin">Admin</option>
         </select>
@@ -226,7 +226,7 @@
                 (ngModelChange)="onRoleDropdownChange($event)"
                 [disabled]="isSelfUser(selectedUser)"
               >
-                <option value="user">Normal User</option>
+                <option value="user">User</option>
                 <option value="manager">Manager</option>
                 <option value="admin">Admin</option>
               </select>
@@ -235,13 +235,13 @@
               </button>
             </div>
             <small class="control-hint" *ngIf="editRole === 'user'">
-              Default: Distribution &amp; Profile only.
+              Default: Distribution (view status &amp; upload proof only) &amp; Profile. Customize any module below.
             </small>
             <small class="control-hint" *ngIf="editRole === 'manager'">
-              Default: Operational modules + Reports strictly View Only (no delete/modify, no Settings).
+              Default: Operational modules &amp; Reports (View Only). Customize any module below.
             </small>
             <small class="control-hint" *ngIf="editRole === 'admin'">
-              Full access across all modules including User &amp; Role Management.
+              Default: Full access across all modules. Permissions can be customized below.
             </small>
           </div>
 
@@ -289,8 +289,7 @@
                     <div class="mod-cell">
                       <strong>
                         {{ mod.label }}
-                        <span class="lock-chip" *ngIf="mod.key === 'settings' && editRole !== 'admin'">Admin Only</span>
-                        <span class="lock-chip view-chip" *ngIf="mod.key === 'reports' && editRole === 'manager'">View Only</span>
+                        <span class="lock-chip" *ngIf="isSelfUser(selectedUser) && mod.key === 'settings'">Self Protected</span>
                       </strong>
                       <small>{{ mod.description }}</small>
                     </div>
@@ -314,7 +313,7 @@
                       type="checkbox"
                       class="perm-checkbox"
                       [checked]="editPermissions[mod.key][act.key]"
-                      [disabled]="!editPermissions[mod.key].enabled || isActionLocked(mod.key, act.key) || (mod.key === 'profile' && act.key === 'delete')"
+                      [disabled]="!editPermissions[mod.key].enabled || isActionLocked(mod.key, act.key)"
                       (change)="toggleModuleAction(mod.key, act.key)"
                       [attr.aria-label]="mod.label + ' ' + act.label"
                     />

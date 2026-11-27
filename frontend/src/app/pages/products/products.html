@@ -158,9 +158,10 @@
         </div>
 
         <!-- Product Actions -->
-        <div class="product-actions" *ngIf="canEditProducts">
+        <div class="product-actions" *ngIf="canEditProducts || canDeleteProducts">
 
           <button
+            *ngIf="canEditProducts"
             type="button"
             class="edit-product-btn"
             (click)="editProduct(product)"
@@ -172,13 +173,16 @@
             Edit
           </button>
 
-          <!-- <button
+          <button
+            *ngIf="canDeleteProducts"
             type="button"
-            class="delete-product-btn"
-            (click)="deleteProduct(product.id)"
+            class="btn-delete-record"
+            (click)="deleteProduct(product.productId || product.id)"
+            title="Delete product"
+            aria-label="Delete product"
           >
-            Delete
-          </button> -->
+            🗑
+          </button>
 
         </div>
 
@@ -197,7 +201,7 @@
               <th>Received Date</th>
               <th>Updated By</th>
               <th>Location</th>
-              <th>Action</th>
+              <th *ngIf="canEditProducts || canDeleteProducts">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -220,10 +224,22 @@
               <td>{{ product.receivedDate | date:'dd-MM-yyyy' }}</td>
               <td>{{ product.updatedBy || product.addedBy || 'Admin' }}</td>
               <td>{{ product.location || 'Not assigned' }}</td>
-              <td>
-                <button *ngIf="canEditProducts" type="button" class="table-edit-btn" (click)="editProduct(product)">
-                  Edit
-                </button>
+              <td *ngIf="canEditProducts || canDeleteProducts">
+                <div class="table-action-group">
+                  <button *ngIf="canEditProducts" type="button" class="table-edit-btn" (click)="editProduct(product)">
+                    Edit
+                  </button>
+                  <button
+                    *ngIf="canDeleteProducts"
+                    type="button"
+                    class="btn-delete-record"
+                    (click)="deleteProduct(product.productId || product.id)"
+                    title="Delete product"
+                    aria-label="Delete product"
+                  >
+                    🗑
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -943,6 +959,67 @@
           (click)="modalDialog.onConfirm ? modalDialog.onConfirm() : modalDialog.show = false"
         >
           {{ modalDialog.confirmText || 'OK' }}
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Delete Product Confirmation with Required Reason -->
+  <div
+    class="modal-overlay app-dialog-overlay"
+    *ngIf="confirmDeleteProductTarget"
+    (click)="cancelDeleteProduct()"
+  >
+    <section
+      class="product-modal app-dialog-modal delete-reason-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deleteProductTitle"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="dialog-icon-wrapper error">
+        <span class="dialog-icon error">&#10005;</span>
+      </div>
+
+      <div class="dialog-content">
+        <h3 id="deleteProductTitle">Delete Product?</h3>
+        <p class="dialog-message">
+          Are you sure you want to delete
+          <strong>{{ confirmDeleteProductTarget.productId }} ({{ confirmDeleteProductTarget.name }})</strong>?
+          Please enter a reason to record this deletion in Reports.
+        </p>
+
+        <div class="delete-reason-field">
+          <label for="deleteProductReason">Reason for Deletion <span>*</span></label>
+          <textarea
+            id="deleteProductReason"
+            rows="3"
+            [(ngModel)]="deleteReason"
+            (ngModelChange)="deleteReasonError = ''"
+            placeholder="Enter the reason for deleting this product..."
+          ></textarea>
+          <div class="delete-reason-error" *ngIf="deleteReasonError">
+            {{ deleteReasonError }}
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button
+          type="button"
+          class="cancel-btn"
+          (click)="cancelDeleteProduct()"
+          [disabled]="deletingProduct"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn-danger-confirm"
+          (click)="confirmDeleteProduct()"
+          [disabled]="deletingProduct || !deleteReason.trim()"
+        >
+          {{ deletingProduct ? 'Deleting...' : 'Delete Product' }}
         </button>
       </div>
     </section>

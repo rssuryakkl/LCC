@@ -480,10 +480,18 @@ const getLccTransfers = async (req, res) => {
   }
 };
 
-// 8. DELETE PRODUCT
+// 8. DELETE PRODUCT (Requires reason and logs in Reports)
 const deleteProduct = async (req, res) => {
   try {
     const { id } = req.params;
+    const reason = String(req.body?.reason || req.query?.reason || '').trim();
+    if (!reason) {
+      return res.status(400).json({
+        success: false,
+        message: 'Delete reason is required.'
+      });
+    }
+
     const product = await findProductByIdOrCode(id);
 
     if (!product) {
@@ -493,6 +501,7 @@ const deleteProduct = async (req, res) => {
       });
     }
 
+    const actor = req.user?.fullName || req.user?.username || 'Admin';
     await Product.findByIdAndDelete(product._id);
 
     // Automatically record in reports history
@@ -505,8 +514,8 @@ const deleteProduct = async (req, res) => {
       previousStock: product.quantity,
       newStock: 0,
       location: product.location,
-      updatedBy: 'Admin',
-      remarks: 'Product removed from warehouse inventory'
+      updatedBy: actor,
+      remarks: `Deleted from warehouse by ${actor} • Reason: ${reason}`
     });
 
     return res.status(200).json({
@@ -523,6 +532,167 @@ const deleteProduct = async (req, res) => {
   }
 };
 
+// 9. UPDATE LCC TRANSFER (Logs changes in Reports)
+const updateLccTransfer = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const trimmed = String(id || '').trim();
+    if (!trimmed) {
+      return res.status(400).json({
+        success: false,
+        message: 'Transfer ID or Product ID is required'
+      });
+    }
+
+    let transfer = null;
+    if (mongoose.Types.ObjectId.isValid(trimmed)) {
+      transfer = await LccTransfer.findById(trimmed);
+    }
+    if (!transfer) {
+      transfer = await LccTransfer.findOne({ productId: trimmed.toUpperCase() }).sort({ createdAt: -1 });
+    }
+
+    if (!transfer) {
+      return res.status(404).json({
+        success: false,
+        message: 'LCC record not found'
+      });
+    }
+
+    const { quantity, switchedBy, date, location } = req.body || {};
+    const prevQty = Number(transfer.quantity) || 0;
+
+    if (quantity !== undefined) {
+      const cleanQty = Number(quantity);
+      if (!Number.isSafeInteger(cleanQty) || cleanQty < 1) {
+        return res.status(400).json({
+          success: false,
+          message: 'Quantity must be a positive whole number'
+        });
+      }
+      transfer.quantity = cleanQty;
+    }
+
+    if (switchedBy && String(switchedBy).trim()) {
+      transfer.switchedBy = String(switchedBy).trim();
+    }
+    if (date && String(date).trim()) {
+      transfer.date = String(date).trim();
+    }
+    if (location !== undefined && String(location).trim()) {
+      transfer.location = String(location).trim();
+    }
+
+    await transfer.save();
+
+    const actor = String(switchedBy || req.user?.fullName || req.user?.username || 'Admin').trim();
+    await recordReportEntry({
+      productId: transfer.productId,
+      productName: transfer.name,
+      eventType: 'LCC_STOCK_UPDATED',
+      eventTitle: 'LCC Stock Updated',
+      quantityChange: transfer.quantity - prevQty,
+      previousStock: prevQty,
+      newStock: transfer.quantity,
+      location: transfer.location || 'LCC',
+      updatedBy: actor,
+      remarks: `LCC record updated by ${actor} (${prevQty} -> ${transfer.quantity} PCS)`,
+      date: transfer.date
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'LCC record updated successfully',
+      transfer
+    });
+  } catch (error) {
+    console.error('Error updating LCC transfer:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update LCC record',
+      error: error.message
+    });
+  }
+};
+
+// 10. DELETE LCC TRANSFER (Requires reason and logs in Reports)
+const deleteLccTransfer = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const reason = String(req.body?.reason || req.query?.reason || '').trim();
+    if (!reason) {
+      return res.status(400).json({
+        success: false,
+        message: 'Delete reason is required.'
+      });
+    }
+
+    const trimmed = String(id || '').trim();
+    if (!trimmed) {
+      return res.status(400).json({
+        success: false,
+        message: 'Transfer ID or Product ID is required'
+      });
+    }
+
+    let transfer = null;
+    if (mongoose.Types.ObjectId.isValid(trimmed)) {
+      transfer = await LccTransfer.findById(trimmed);
+    }
+    if (!transfer) {
+      transfer = await LccTransfer.findOne({ productId: trimmed.toUpperCase() });
+    }
+    if (!transfer) {
+      transfer = await LccTransfer.findOne({ productId: trimmed });
+    }
+
+    if (!transfer) {
+      return res.status(404).json({
+        success: false,
+        message: 'LCC record not found'
+      });
+    }
+
+    const matchQuery = transfer.productId
+      ? { productId: transfer.productId }
+      : { _id: transfer._id };
+
+    const matchingRecords = await LccTransfer.find(matchQuery);
+    const totalRemovedQty = matchingRecords.reduce(
+      (sum, item) => sum + (Number(item.quantity) || 0),
+      0
+    );
+
+    await LccTransfer.deleteMany(matchQuery);
+
+    const actor = req.user?.fullName || req.user?.username || 'Admin';
+    await recordReportEntry({
+      productId: transfer.productId || '',
+      productName: transfer.name,
+      eventType: 'LCC_TRANSFER_DELETED',
+      eventTitle: 'LCC Transfer Removed',
+      quantityChange: -totalRemovedQty,
+      previousStock: totalRemovedQty,
+      newStock: 0,
+      location: transfer.location || 'LCC',
+      updatedBy: actor,
+      remarks: `LCC record deleted by ${actor} • Reason: ${reason}`
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `LCC record "${transfer.name}" (${transfer.productId}) deleted successfully`
+    });
+  } catch (error) {
+    console.error('Error deleting LCC transfer:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to delete LCC record',
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   getAllProducts,
   getProductById,
@@ -531,5 +701,7 @@ module.exports = {
   restockProduct,
   moveToLcc,
   getLccTransfers,
-  deleteProduct
+  updateLccTransfer,
+  deleteProduct,
+  deleteLccTransfer
 };

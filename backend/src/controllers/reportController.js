@@ -11,7 +11,8 @@ const titleMap = {
   PRODUCT_DELETED: 'Product Deleted',
   LCC_TRANSFER_DELETED: 'LCC Transfer Removed',
   LCC_STOCK_UPDATED: 'LCC Stock Updated',
-  DISTRIBUTION: 'Transferred to Distribution'
+  DISTRIBUTION: 'Transferred to Distribution',
+  DISTRIBUTION_DELETED: 'Distribution Deleted'
 };
 
 const getFormattedDate = () => {
@@ -38,12 +39,14 @@ const generateRecordId = async () => {
   return `RPT-${String(count + 1).padStart(4, '0')}-${random}`;
 };
 
-const findRecentDuplicate = async (productId, eventType, quantityChange) => {
+const findRecentDuplicate = async (productId, eventType, quantityChange, eventTitle, remarks) => {
   const threeSecondsAgo = Date.now() - 3000;
   return Report.findOne({
     productId: String(productId || 'N/A').toUpperCase().trim(),
     eventType: eventType || 'PRODUCT_UPDATED',
     quantityChange: Number(quantityChange) || 0,
+    ...(eventTitle ? { eventTitle: String(eventTitle).trim() } : {}),
+    ...(remarks !== undefined ? { remarks: String(remarks || '').trim() } : {}),
     timestamp: { $gte: threeSecondsAgo }
   });
 };
@@ -67,8 +70,9 @@ const recordReportEntry = async ({
   timestamp
 }) => {
   try {
+    const finalTitle = eventTitle || titleMap[eventType] || 'Inventory Action';
     // Avoid double recording if identical entry was created within the last 3 seconds
-    const duplicate = await findRecentDuplicate(productId, eventType, quantityChange);
+    const duplicate = await findRecentDuplicate(productId, eventType, quantityChange, finalTitle, remarks);
     if (duplicate) {
       return duplicate;
     }
@@ -76,7 +80,6 @@ const recordReportEntry = async ({
     const recordId = await generateRecordId();
     const finalDate = date || getFormattedDate();
     const finalTime = time || getFormattedTime();
-    const finalTitle = eventTitle || titleMap[eventType] || 'Inventory Action';
 
     const report = new Report({
       recordId,

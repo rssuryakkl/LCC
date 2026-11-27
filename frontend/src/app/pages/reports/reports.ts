@@ -222,7 +222,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
       eventType: 'STOCK_RECEIVED',
       quantity: 1,
       location: 'Vadalur',
-      updatedBy: '',
+      updatedBy: this.authService.getProfileDisplayName(),
       date: this.getTodayDate(),
       remarks: ''
     };
@@ -304,6 +304,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
         return 'badge-updated';
       case 'PRODUCT_DELETED':
       case 'LCC_TRANSFER_DELETED':
+      case 'DISTRIBUTION_DELETED':
         return 'badge-deleted';
       default:
         return 'badge-default';

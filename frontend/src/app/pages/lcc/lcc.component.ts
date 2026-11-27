@@ -6,6 +6,7 @@ import { Subscription, finalize } from 'rxjs';
 import { LccService, LccTransferItem } from '../../services/lcc.service';
 import { ReportsService } from '../../services/reports.service';
 import { DistributionService } from '../../services/distribution.service';
+import { AuthService } from '../../services/auth.service';
 
 export interface AppModalDialog {
   show: boolean;
@@ -43,9 +44,25 @@ export class LccComponent implements OnInit, OnDestroy {
     private lccService: LccService,
     private reportsService: ReportsService,
     private distributionService: DistributionService,
+    private authService: AuthService,
     private router: Router,
     private cdr: ChangeDetectorRef
   ) {}
+
+  get canEditLcc(): boolean {
+    return this.authService.hasModuleAccess('lcc', 'edit');
+  }
+
+  get canDeleteLcc(): boolean {
+    return this.authService.isAdmin() && this.authService.hasModuleAccess('lcc', 'delete');
+  }
+
+  get canMoveToDistribution(): boolean {
+    return (
+      this.authService.hasModuleAccess('lcc', 'create') ||
+      this.authService.hasModuleAccess('distribution', 'create')
+    );
+  }
 
   ngOnInit(): void {
     this.lccService.fetchTransfers();
@@ -127,10 +144,11 @@ export class LccComponent implements OnInit, OnDestroy {
   };
 
   openEditModal(item: LccTransferItem): void {
+    const profileName = this.authService.getProfileDisplayName();
     this.selectedEditItem = item;
     this.editForm = {
       quantity: item.quantity,
-      switchedBy: item.switchedBy || '',
+      switchedBy: profileName || item.switchedBy || '',
       date: item.date || '',
       location: item.location || ''
     };
@@ -161,39 +179,38 @@ export class LccComponent implements OnInit, OnDestroy {
     }
 
     const prevQty = this.selectedEditItem.quantity;
-    const updatedItem: LccTransferItem = {
-      ...this.selectedEditItem,
-      quantity: qty,
-      switchedBy: switchedBy,
-      date: this.editForm.date || this.selectedEditItem.date,
-      location: this.editForm.location || this.selectedEditItem.location,
-      createdAt: new Date().toISOString()
-    };
+    const targetItem = this.selectedEditItem;
+    const nextDate = this.editForm.date || targetItem.date;
+    const nextLocation = this.editForm.location || targetItem.location || 'LCC';
+    const label = `${targetItem.productId} (${targetItem.name})`;
 
-    this.lccService.updateItem(updatedItem);
-
-    // Record in Reports
-    this.reportsService.recordEntry({
-      productId: updatedItem.productId || '',
-      productName: updatedItem.name,
-      eventType: 'STOCK_TRANSFERRED',
-      eventTitle: 'LCC Stock Updated',
-      quantityChange: qty - prevQty,
-      previousStock: prevQty,
-      newStock: qty,
-      location: updatedItem.location,
-      updatedBy: switchedBy,
-      remarks: `LCC record updated by ${switchedBy}`,
-      date: updatedItem.date
-    });
-
-    const label = `${updatedItem.productId} (${updatedItem.name})`;
-    this.closeEditModal();
-    this.showSuccess('LCC Record Updated', `${label} details have been updated successfully.`, [
-      { label: 'Product', value: label },
-      { label: 'LCC Stock', value: `${qty} PCS` },
-      { label: 'Switched By', value: switchedBy }
-    ]);
+    this.lccService
+      .updateTransferInBackend(targetItem.productId || targetItem.id, {
+        quantity: qty,
+        switchedBy,
+        date: nextDate,
+        location: nextLocation
+      })
+      .subscribe({
+        next: () => {
+          this.lccService.fetchTransfers();
+          this.reportsService.fetchReportsFromBackend();
+          this.closeEditModal();
+          this.showSuccess('LCC Record Updated', `${label} details have been updated successfully.`, [
+            { label: 'Product', value: label },
+            { label: 'LCC Stock', value: `${qty} PCS` },
+            { label: 'Switched By', value: switchedBy }
+          ]);
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          this.showWarning(
+            'Update Failed',
+            err.error?.message || `Could not update ${label}.`
+          );
+          this.cdr.detectChanges();
+        }
+      });
   }
 
   showConfirm(
@@ -220,35 +237,69 @@ export class LccComponent implements OnInit, OnDestroy {
     };
   }
 
-  deleteTransfer(id: any): void {
-    const target = String(id).trim().toLowerCase();
-    const item = this.items.find(i => String(i.id).trim().toLowerCase() === target || (i.productId && String(i.productId).trim().toLowerCase() === target));
-    const label = item ? `${item.productId ? item.productId + ' (' + item.name + ')' : item.name}` : 'this transfer record';
+  confirmDeleteTarget: LccTransferItem | null = null;
+  deleteReason = '';
+  deleteReasonError = '';
+  deletingTransfer = false;
 
-    this.showConfirm(
-      'Remove LCC Record?',
-      `Are you sure you want to remove ${label} from LCC?`,
-      () => {
-        if (item) {
-          this.reportsService.recordEntry({
-            productId: item.productId || '',
-            productName: item.name,
-            eventType: 'LCC_TRANSFER_DELETED',
-            eventTitle: 'LCC Transfer Removed',
-            quantityChange: item.quantity,
-            previousStock: 0,
-            newStock: item.quantity,
-            location: item.location || 'LCC',
-            updatedBy: item.switchedBy || 'Admin',
-            remarks: 'Record deleted from LCC'
-          });
-        }
-        this.lccService.deleteTransfer(id);
-        this.showSuccess('Record Removed', `${label} was removed from LCC inventory.`);
+  deleteTransfer(idOrItem: any): void {
+    const rawId = typeof idOrItem === 'object' && idOrItem !== null ? idOrItem.id : idOrItem;
+    const target = String(rawId || '').trim().toLowerCase();
+    const item =
+      typeof idOrItem === 'object' && idOrItem !== null
+        ? (idOrItem as LccTransferItem)
+        : this.items.find(
+            i =>
+              String(i.id).trim().toLowerCase() === target ||
+              (i.productId && String(i.productId).trim().toLowerCase() === target)
+          );
+    if (!item) return;
+    this.confirmDeleteTarget = item;
+    this.deleteReason = '';
+    this.deleteReasonError = '';
+  }
+
+  cancelDeleteTransfer(): void {
+    if (this.deletingTransfer) return;
+    this.confirmDeleteTarget = null;
+    this.deleteReason = '';
+    this.deleteReasonError = '';
+  }
+
+  confirmDeleteTransfer(): void {
+    if (!this.confirmDeleteTarget || this.deletingTransfer) return;
+    const reason = this.deleteReason.trim();
+    if (!reason) {
+      this.deleteReasonError = 'Please enter a reason before deleting.';
+      return;
+    }
+
+    const item = this.confirmDeleteTarget;
+    const label = item.productId ? `${item.productId} (${item.name})` : item.name;
+    const deleteKey = item.productId || item.id;
+
+    this.deletingTransfer = true;
+    this.deleteReasonError = '';
+    this.cdr.markForCheck();
+
+    this.lccService.deleteTransferFromBackend(deleteKey, reason).subscribe({
+      next: () => {
+        this.deletingTransfer = false;
+        this.confirmDeleteTarget = null;
+        this.deleteReason = '';
+        this.lccService.fetchTransfers();
+        this.reportsService.fetchReportsFromBackend();
+        this.showSuccess('Record Removed', `${label} was removed from LCC inventory.`, [
+          { label: 'Reason', value: reason }
+        ]);
+        this.cdr.detectChanges();
       },
-      'Remove Record',
-      'error'
-    );
+      error: (err) => {
+        this.deletingTransfer = false;
+        this.deleteReasonError = err.error?.message || 'Could not delete LCC record.';
+        this.cdr.detectChanges();
+      }
+    });
   }
   // ==================== TRANSFER TO DISTRIBUTION ====================
   showDistributionTransferModal = false;
@@ -299,11 +350,12 @@ export class LccComponent implements OnInit, OnDestroy {
   openDistributionTransferModal(): void {
     const available = this.availableLccItems;
     const first = available.length > 0 ? available[0] : undefined;
+    const profileName = this.authService.getProfileDisplayName();
     this.distFormError = '';
     this.distTransferForm = {
       selectedItemId: first ? first.id : '',
       date: this.getTodayDate(),
-      transferredBy: '',
+      transferredBy: profileName,
       volunteerName: '',
       volunteerContact: '',
       location: first?.location || '',

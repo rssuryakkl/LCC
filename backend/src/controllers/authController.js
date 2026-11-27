@@ -9,7 +9,8 @@ const {
     VALID_ROLES,
     DEFAULT_ROLE_PERMISSIONS,
     getDefaultPermissionsForRole,
-    normalizePermissions
+    normalizePermissions,
+    hasPermission
 } = require('../utils/permissions');
 
 const hashValue = (val) =>
@@ -517,7 +518,7 @@ const declareAdmin = async (req, res) => {
     }
 };
 
-// List all users (Admin only)
+// List all users (Requires Settings View permission)
 const listUsers = async (req, res) => {
     try {
         const auth = await resolveAuthenticatedUser(req, false);
@@ -528,10 +529,10 @@ const listUsers = async (req, res) => {
             });
         }
 
-        if (auth.user.role !== 'admin') {
+        if (!hasPermission(auth.user, 'settings', 'view')) {
             return res.status(403).json({
                 success: false,
-                message: 'Admin access required to manage user roles'
+                message: 'Settings View permission is required to view user access settings'
             });
         }
 
@@ -550,7 +551,7 @@ const listUsers = async (req, res) => {
     }
 };
 
-// Update user role, status, and module permissions (Admin only)
+// Update user role, status, and module permissions (Requires Settings Edit permission)
 const updateUserAccess = async (req, res) => {
     try {
         const auth = await resolveAuthenticatedUser(req, false);
@@ -561,10 +562,10 @@ const updateUserAccess = async (req, res) => {
             });
         }
 
-        if (auth.user.role !== 'admin') {
+        if (!hasPermission(auth.user, 'settings', 'edit')) {
             return res.status(403).json({
                 success: false,
-                message: 'Admin access required to update user roles and permissions'
+                message: 'Settings Edit permission is required to update user roles and permissions'
             });
         }
 
@@ -621,9 +622,22 @@ const updateUserAccess = async (req, res) => {
                   ? getDefaultPermissionsForRole(nextRole)
                   : targetUser.permissions;
 
+        const normalizedNextPerms = normalizePermissions(basePermissions, nextRole);
+        if (
+            isSelf &&
+            (!normalizedNextPerms.settings?.enabled ||
+                !normalizedNextPerms.settings?.view ||
+                !normalizedNextPerms.settings?.edit)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'You cannot remove Settings View/Edit access from your own active account.'
+            });
+        }
+
         targetUser.role = nextRole;
         targetUser.isActive = nextIsActive;
-        targetUser.permissions = normalizePermissions(basePermissions, nextRole);
+        targetUser.permissions = normalizedNextPerms;
         targetUser.markModified('permissions');
         await targetUser.save();
 

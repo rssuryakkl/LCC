@@ -20,7 +20,7 @@ import {
 } from "./chunk-SJF7CHL2.js";
 import {
   AuthService
-} from "./chunk-7BI4FAN7.js";
+} from "./chunk-3HJN5VGT.js";
 import {
   ChangeDetectorRef,
   CommonModule,
@@ -3370,36 +3370,36 @@ var routes = [
       {
         path: "dashboard",
         canActivate: [permissionGuard("dashboard")],
-        loadComponent: () => import("./chunk-2RJOVYMW.js").then((m) => m.Dashboard)
+        loadComponent: () => import("./chunk-6BYYYKTY.js").then((m) => m.Dashboard)
       },
       {
         path: "products",
         canActivate: [permissionGuard("products")],
-        loadComponent: () => import("./chunk-XQVFXFAT.js").then((m) => m.Products)
+        loadComponent: () => import("./chunk-FKM5APNF.js").then((m) => m.Products)
       },
       {
         path: "lcc",
         canActivate: [permissionGuard("lcc")],
-        loadComponent: () => import("./chunk-CIGZHTAN.js").then((m) => m.LccComponent)
+        loadComponent: () => import("./chunk-KA4K4GY6.js").then((m) => m.LccComponent)
       },
       {
         path: "distribution",
         canActivate: [permissionGuard("distribution")],
-        loadComponent: () => import("./chunk-JRM2E4JE.js").then((m) => m.Distribution)
+        loadComponent: () => import("./chunk-UKX5WHYG.js").then((m) => m.Distribution)
       },
       {
         path: "reports",
         canActivate: [permissionGuard("reports")],
-        loadComponent: () => import("./chunk-WKHBU46C.js").then((m) => m.ReportsComponent)
+        loadComponent: () => import("./chunk-BHSVXGE7.js").then((m) => m.ReportsComponent)
       },
       {
         path: "settings",
         canActivate: [permissionGuard("settings")],
-        loadComponent: () => import("./chunk-ICEWOMNR.js").then((m) => m.SettingsComponent)
+        loadComponent: () => import("./chunk-LB3UGRAN.js").then((m) => m.SettingsComponent)
       },
       {
         path: "access-denied",
-        loadComponent: () => import("./chunk-5FYCCKY2.js").then((m) => m.AccessDeniedComponent)
+        loadComponent: () => import("./chunk-3RSQ65JX.js").then((m) => m.AccessDeniedComponent)
       }
     ]
   },

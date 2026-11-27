@@ -64,16 +64,16 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, UserPermissions> = {
     dashboard: noAccess(),
     products: noAccess(),
     lcc: noAccess(),
-    distribution: fullAccess(),
+    distribution: { enabled: true, view: true, create: false, edit: false, delete: false },
     reports: noAccess(),
     profile: { enabled: true, view: true, create: true, edit: true, delete: false },
     settings: noAccess()
   },
   manager: {
     dashboard: fullAccess(),
-    products: fullAccess(),
-    lcc: fullAccess(),
-    distribution: fullAccess(),
+    products: { enabled: true, view: true, create: true, edit: true, delete: false },
+    lcc: { enabled: true, view: true, create: true, edit: true, delete: false },
+    distribution: { enabled: true, view: true, create: true, edit: true, delete: false },
     reports: viewOnlyAccess(),
     profile: { enabled: true, view: true, create: true, edit: true, delete: false },
     settings: noAccess()
@@ -133,12 +133,16 @@ export function normalizePermissions(
   role?: string
 ): UserPermissions {
   const normalizedRole = normalizeUserRole(role);
-  if (normalizedRole === 'admin') {
-    return cloneRolePermissions('admin');
+  const defaults = cloneRolePermissions(normalizedRole);
+  const source =
+    rawPermissions && typeof rawPermissions === 'object' && Object.keys(rawPermissions).length > 0
+      ? rawPermissions
+      : null;
+
+  if (!source) {
+    return defaults;
   }
 
-  const defaults = cloneRolePermissions(normalizedRole);
-  const source = rawPermissions && typeof rawPermissions === 'object' ? rawPermissions : {};
   const result = {} as UserPermissions;
 
   for (const mod of ALL_MODULES) {
@@ -164,12 +168,6 @@ export function normalizePermissions(
       entry.view = true;
     }
     result[mod] = entry;
-  }
-
-  // Enforce security invariants matching backend
-  result.settings = noAccess();
-  if (normalizedRole === 'manager' && result.reports.enabled) {
-    result.reports = viewOnlyAccess();
   }
 
   return result;
@@ -261,7 +259,6 @@ export class AuthService {
   hasModuleAccess(moduleKey: ModuleKey, action: PermissionAction = 'view'): boolean {
     const user = this.currentUserSubject.value || this.readStoredUser();
     if (!user || user.isActive === false) return false;
-    if (normalizeUserRole(user.role) === 'admin') return true;
 
     const perms = this.getEffectivePermissions(user);
     const modPerms = perms[moduleKey];
@@ -287,7 +284,7 @@ export class AuthService {
     const r = normalizeUserRole(role);
     if (r === 'admin') return 'Admin';
     if (r === 'manager') return 'Manager';
-    return 'Normal User';
+    return 'User';
   }
 
   private authHeaders(): Record<string, string> {
@@ -362,7 +359,12 @@ export class AuthService {
 
   isAdmin(): boolean {
     const user = this.currentUserSubject.value || this.readStoredUser();
-    return normalizeUserRole(user?.role) === 'admin';
+    return Boolean(user && user.isActive !== false && normalizeUserRole(user.role) === 'admin');
+  }
+
+  getProfileDisplayName(): string {
+    const user = this.currentUserSubject.value || this.readStoredUser();
+    return String(user?.fullName || user?.username || '').trim();
   }
 
   updateProfile(payload: {

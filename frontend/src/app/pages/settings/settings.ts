@@ -288,18 +288,15 @@ export class SettingsComponent implements OnInit, OnDestroy {
   }
 
   isModuleLocked(moduleKey: ModuleKey): boolean {
-    if (this.editRole === 'admin') return true;
-    if (moduleKey === 'settings') return true;
-    return false;
+    return Boolean(this.selectedUser && this.isSelfUser(this.selectedUser)) && moduleKey === 'settings';
   }
 
   isActionLocked(moduleKey: ModuleKey, action: PermissionAction): boolean {
-    if (this.editRole === 'admin') return true;
-    if (moduleKey === 'settings') return true;
-    if (this.editRole === 'manager' && moduleKey === 'reports' && action !== 'view') {
-      return true;
-    }
-    return false;
+    return (
+      Boolean(this.selectedUser && this.isSelfUser(this.selectedUser)) &&
+      moduleKey === 'settings' &&
+      (action === 'view' || action === 'edit')
+    );
   }
 
   toggleModuleEnabled(moduleKey: ModuleKey): void {
@@ -318,25 +315,16 @@ export class SettingsComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (this.editRole === 'manager' && moduleKey === 'reports') {
-      this.editPermissions[moduleKey] = {
-        enabled: true,
-        view: true,
-        create: false,
-        edit: false,
-        delete: false
-      };
-      return;
-    }
-
-    const meta = this.moduleMetaList.find(m => m.key === moduleKey);
-    this.editPermissions[moduleKey] = {
-      enabled: true,
-      view: true,
-      create: meta?.supportsCrud ? true : true,
-      edit: meta?.supportsCrud ? true : true,
-      delete: meta?.supportsCrud && moduleKey !== 'profile' ? true : false
-    };
+    const roleDefault = cloneRolePermissions(this.editRole)[moduleKey];
+    this.editPermissions[moduleKey] = roleDefault.enabled
+      ? { ...roleDefault }
+      : {
+          enabled: true,
+          view: true,
+          create: false,
+          edit: false,
+          delete: false
+        };
   }
 
   toggleModuleAction(moduleKey: ModuleKey, action: PermissionAction): void {

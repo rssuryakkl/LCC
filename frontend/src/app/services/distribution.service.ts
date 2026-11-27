@@ -237,6 +237,27 @@ export class DistributionService {
       );
   }
 
+  deleteDistribution(id: string, reason: string): Observable<{ success: boolean; message: string }> {
+    return this.http
+      .delete<{ success: boolean; message: string }>(
+        `${this.baseUrl}/${encodeURIComponent(id)}`,
+        { body: { reason } }
+      )
+      .pipe(
+        tap(res => {
+          if (res?.success) {
+            const target = String(id).trim().toLowerCase();
+            const updated = this.recordsSubject.value.filter(
+              r =>
+                String(r.id).trim().toLowerCase() !== target &&
+                String(r._id || '').trim().toLowerCase() !== target
+            );
+            this.recordsSubject.next(updated);
+          }
+        })
+      );
+  }
+
   clearAll(): void {
     this.recordsSubject.next([]);
   }

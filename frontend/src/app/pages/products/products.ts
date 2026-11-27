@@ -176,6 +176,10 @@ export class Products implements OnInit {
     return this.authService.hasModuleAccess('products', 'edit');
   }
 
+  get canDeleteProducts(): boolean {
+    return this.authService.isAdmin() && this.authService.hasModuleAccess('products', 'delete');
+  }
+
   ngOnInit(): void {
     // Clean legacy storage keys
     if (typeof window !== 'undefined' && window.localStorage) {
@@ -343,7 +347,7 @@ export class Products implements OnInit {
     this.transferForm = {
       productId: '',
       date: this.getTodayDate(),
-      switchedBy: '',
+      switchedBy: this.authService.getProfileDisplayName(),
       quantity: null
     };
 
@@ -430,6 +434,7 @@ export class Products implements OnInit {
   // ==================== EMPTY PRODUCT ====================
 
   emptyProduct(): ProductFormData {
+    const profileName = this.authService?.getProfileDisplayName() || '';
     return {
       id: 0,
       productId: this.generateProductId(),
@@ -439,8 +444,8 @@ export class Products implements OnInit {
       sponsorName: '',
       image: '',
       location: '',
-      updatedBy: '',
-      addedBy: ''
+      updatedBy: profileName,
+      addedBy: profileName
     };
   }
 
@@ -533,12 +538,14 @@ export class Products implements OnInit {
   // ==================== EDIT PRODUCT ====================
 
   editProduct(product: Product): void {
+    const profileName = this.authService.getProfileDisplayName();
     this.editingId = product.productId || product.id || product._id;
     this.isCustomProductId = true;
 
     this.productForm = {
       ...product,
       quantity: product.quantity,
+      updatedBy: profileName || product.updatedBy || product.addedBy || '',
       productId: product.productId ||
         (product.id ? String(product.id) : '')
     };
@@ -779,7 +786,7 @@ export class Products implements OnInit {
 
     this.receiveStockForm = {
       quantity: null,
-      updatedBy: '',
+      updatedBy: this.authService.getProfileDisplayName(),
       date: this.getTodayDate()
     };
     this.showReceiveStockModal = true;
@@ -871,6 +878,11 @@ export class Products implements OnInit {
 
   // ==================== DELETE PRODUCT ====================
 
+  confirmDeleteProductTarget: Product | null = null;
+  deleteReason = '';
+  deleteReasonError = '';
+  deletingProduct = false;
+
   deleteProduct(id: any): void {
     const target = String(id).trim().toLowerCase();
     const product = this.products.find(p =>
@@ -878,29 +890,53 @@ export class Products implements OnInit {
       (p.id && String(p.id).trim().toLowerCase() === target) ||
       (p._id && String(p._id).trim().toLowerCase() === target)
     );
-    const name = product ? `${product.productId} (${product.name})` : 'this product';
-    this.showConfirm(
-      'Delete Product?',
-      `Are you sure you want to delete ${name}? This action cannot be undone.`,
-      () => {
-        const targetId = product?.productId || String(id);
-        this.productService.deleteProduct(targetId).subscribe({
-          next: () => {
-            this.loadProducts();
-            // Backend already records PRODUCT_DELETED in MongoDB; sync reports state
-            this.reportsService.fetchReportsFromBackend();
-            this.showSuccess('Product Deleted', `${name} was removed from warehouse products.`);
-            this.cdr.detectChanges();
-          },
-          error: (err) => {
-            this.showWarning('Delete Failed', err.error?.message || 'Could not delete product.');
-            this.cdr.detectChanges();
-          }
-        });
+    if (!product) return;
+    this.confirmDeleteProductTarget = product;
+    this.deleteReason = '';
+    this.deleteReasonError = '';
+  }
+
+  cancelDeleteProduct(): void {
+    if (this.deletingProduct) return;
+    this.confirmDeleteProductTarget = null;
+    this.deleteReason = '';
+    this.deleteReasonError = '';
+  }
+
+  confirmDeleteProduct(): void {
+    if (!this.confirmDeleteProductTarget || this.deletingProduct) return;
+    const reason = this.deleteReason.trim();
+    if (!reason) {
+      this.deleteReasonError = 'Please enter a reason before deleting.';
+      return;
+    }
+
+    const product = this.confirmDeleteProductTarget;
+    const name = `${product.productId} (${product.name})`;
+    const targetId = product.productId || String(product.id);
+
+    this.deletingProduct = true;
+    this.deleteReasonError = '';
+    this.cdr.markForCheck();
+
+    this.productService.deleteProduct(targetId, reason).subscribe({
+      next: () => {
+        this.deletingProduct = false;
+        this.confirmDeleteProductTarget = null;
+        this.deleteReason = '';
+        this.loadProducts();
+        this.reportsService.fetchReportsFromBackend();
+        this.showSuccess('Product Deleted', `${name} was removed from warehouse products.`, [
+          { label: 'Reason', value: reason }
+        ]);
+        this.cdr.detectChanges();
       },
-      'Delete Product',
-      'error'
-    );
+      error: (err) => {
+        this.deletingProduct = false;
+        this.deleteReasonError = err.error?.message || 'Could not delete product.';
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   // ==================== CLOSE ADD / EDIT FORM ====================

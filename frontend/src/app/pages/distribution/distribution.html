@@ -135,6 +135,7 @@
             <th>Date</th>
             <th>Status</th>
             <th>Proof</th>
+            <th *ngIf="canDeleteDistribution" class="col-action">Action</th>
           </tr>
         </thead>
 
@@ -169,15 +170,20 @@
 
             <td>
               <select
+                *ngIf="canChangeStatus; else readonlyTableStatus"
                 class="status-select"
                 [ngClass]="getStatusClass(distribution.status)"
                 [ngModel]="distribution.status"
                 (ngModelChange)="onStatusChange(distribution, $event)"
-                [disabled]="!canEditDistribution"
                 aria-label="Distribution status"
               >
                 <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
               </select>
+              <ng-template #readonlyTableStatus>
+                <span class="status-readonly-pill" [ngClass]="getStatusClass(distribution.status)">
+                  {{ distribution.status }}
+                </span>
+              </ng-template>
             </td>
 
             <td>
@@ -229,10 +235,22 @@
                 </ng-container>
               </div>
             </td>
+
+            <td *ngIf="canDeleteDistribution" class="col-action">
+              <button
+                type="button"
+                class="btn-delete-record"
+                (click)="requestDeleteDistribution(distribution)"
+                title="Delete distribution record"
+                aria-label="Delete distribution record"
+              >
+                🗑
+              </button>
+            </td>
           </tr>
 
           <tr *ngIf="filteredDistributions.length === 0">
-            <td colspan="10" class="no-data">
+            <td [attr.colspan]="canDeleteDistribution ? 11 : 10" class="no-data">
               <span *ngIf="searchText.trim(); else noDistributionData">
                 No distributions found for "{{ searchText }}"
               </span>
@@ -252,15 +270,33 @@
         <article class="dist-card" *ngFor="let distribution of filteredDistributions">
           <div class="dist-card-top">
             <strong class="distribution-id">{{ distribution.id }}</strong>
-            <select
-              class="status-select"
-              [ngClass]="getStatusClass(distribution.status)"
-              [ngModel]="distribution.status"
-              (ngModelChange)="onStatusChange(distribution, $event)"
-              aria-label="Distribution status"
-            >
-              <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
-            </select>
+            <div class="dist-card-top-right">
+              <select
+                *ngIf="canChangeStatus; else readonlyCardStatus"
+                class="status-select"
+                [ngClass]="getStatusClass(distribution.status)"
+                [ngModel]="distribution.status"
+                (ngModelChange)="onStatusChange(distribution, $event)"
+                aria-label="Distribution status"
+              >
+                <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
+              </select>
+              <ng-template #readonlyCardStatus>
+                <span class="status-readonly-pill" [ngClass]="getStatusClass(distribution.status)">
+                  {{ distribution.status }}
+                </span>
+              </ng-template>
+              <button
+                *ngIf="canDeleteDistribution"
+                type="button"
+                class="btn-delete-record"
+                (click)="requestDeleteDistribution(distribution)"
+                title="Delete distribution record"
+                aria-label="Delete distribution record"
+              >
+                🗑
+              </button>
+            </div>
           </div>
 
           <div class="dist-card-title">
@@ -629,7 +665,7 @@
               <button
                 type="button"
                 class="proof-delete-btn"
-                *ngIf="proof._id"
+                *ngIf="proof._id && canRemoveSavedProof"
                 (click)="deleteSavedProof(proof)"
               >
                 Remove
@@ -640,7 +676,7 @@
       </div>
 
       <!-- Upload New Proof Photos -->
-      <div class="proof-section" *ngIf="proofSavedCount < proofMaxCount; else proofCompleteBanner">
+      <div class="proof-section" *ngIf="canUploadProof && proofSavedCount < proofMaxCount; else proofCompleteBanner">
         <h3>Submit New Proof Image(s)</h3>
         <label class="proof-upload-box" *ngIf="proofRemainingSlots > 0">
           <input
@@ -682,7 +718,7 @@
 
       <ng-template #proofCompleteBanner>
         <div class="proof-complete-banner">
-          All {{ proofMaxCount }} proof photo(s) uploaded for {{ proofMaxCount }} PCS. Remove a photo above if you want to replace it.
+          All {{ proofMaxCount }} proof photo(s) uploaded for {{ proofMaxCount }} PCS.{{ canRemoveSavedProof ? ' Remove a photo above if you want to replace it.' : '' }}
         </div>
       </ng-template>
 
@@ -725,45 +761,47 @@
           </span>
         </div>
 
-        <div class="form-row-2">
-          <div class="form-field">
-            <label for="verifierNameInput">Verified By (Transferred By) <span>*</span></label>
-            <input
-              id="verifierNameInput"
-              type="text"
-              [(ngModel)]="verifierName"
-              placeholder="e.g. Vengat"
-            />
+        <ng-container *ngIf="canVerifyProof">
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="verifierNameInput">Verified By (Transferred By) <span>*</span></label>
+              <input
+                id="verifierNameInput"
+                type="text"
+                [(ngModel)]="verifierName"
+                placeholder="e.g. Vengat"
+              />
+            </div>
+            <div class="form-field">
+              <label for="verificationRemarksInput">Verification Remarks</label>
+              <input
+                id="verificationRemarksInput"
+                type="text"
+                [(ngModel)]="verificationRemarks"
+                placeholder="Optional verification note"
+              />
+            </div>
           </div>
-          <div class="form-field">
-            <label for="verificationRemarksInput">Verification Remarks</label>
-            <input
-              id="verificationRemarksInput"
-              type="text"
-              [(ngModel)]="verificationRemarks"
-              placeholder="Optional verification note"
-            />
-          </div>
-        </div>
 
-        <div class="verify-btn-group">
-          <button
-            type="button"
-            class="verify-approve-btn"
-            [disabled]="verifyingProof"
-            (click)="verifySelectedProof('Verified')"
-          >
-            &#10003; {{ verifyingProof ? 'Saving...' : 'Verify Proof' }}
-          </button>
-          <button
-            type="button"
-            class="verify-reject-btn"
-            [disabled]="verifyingProof"
-            (click)="verifySelectedProof('Rejected')"
-          >
-            &#10005; Reject
-          </button>
-        </div>
+          <div class="verify-btn-group">
+            <button
+              type="button"
+              class="verify-approve-btn"
+              [disabled]="verifyingProof"
+              (click)="verifySelectedProof('Verified')"
+            >
+              &#10003; {{ verifyingProof ? 'Saving...' : 'Verify Proof' }}
+            </button>
+            <button
+              type="button"
+              class="verify-reject-btn"
+              [disabled]="verifyingProof"
+              (click)="verifySelectedProof('Rejected')"
+            >
+              &#10005; Reject
+            </button>
+          </div>
+        </ng-container>
       </div>
 
       <div class="form-actions">
@@ -773,11 +811,79 @@
         <button
           type="button"
           class="confirm-transfer-btn"
-          *ngIf="pendingProofImages.length > 0"
+          *ngIf="canUploadProof && pendingProofImages.length > 0"
           [disabled]="proofUploading"
           (click)="submitProofImages()"
         >
           {{ proofUploading ? 'Uploading...' : 'Submit Proof' }}
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- DELETE DISTRIBUTION CONFIRMATION MODAL -->
+  <div
+    class="modal-overlay transfer-overlay"
+    *ngIf="confirmDeleteTarget"
+    (click)="cancelDeleteDistribution()"
+  >
+    <section
+      class="transfer-modal delete-confirm-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deleteDistTitle"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="transfer-header">
+        <div>
+          <h2 id="deleteDistTitle">Delete Distribution Record?</h2>
+          <p>
+            Are you sure you want to delete
+            <strong>{{ confirmDeleteTarget.id }}</strong>
+            ({{ confirmDeleteTarget.product }})? Please enter a reason to record this deletion in Reports.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="modal-close-btn"
+          aria-label="Close delete confirmation"
+          (click)="cancelDeleteDistribution()"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="delete-reason-field" style="padding: 0 24px 14px;">
+        <label for="deleteDistReason">Reason for Deletion <span>*</span></label>
+        <textarea
+          id="deleteDistReason"
+          rows="3"
+          [(ngModel)]="deleteReason"
+          (ngModelChange)="deleteDistributionError = ''"
+          placeholder="Enter the reason for deleting this distribution record..."
+        ></textarea>
+      </div>
+
+      <div class="form-error-banner" *ngIf="deleteDistributionError" style="margin: 0 24px 16px;">
+        {{ deleteDistributionError }}
+      </div>
+
+      <div class="form-actions" style="padding: 0 24px 22px;">
+        <button
+          type="button"
+          class="cancel-btn"
+          (click)="cancelDeleteDistribution()"
+          [disabled]="deletingDistribution"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn-danger-confirm"
+          (click)="confirmDeleteDistribution()"
+          [disabled]="deletingDistribution || !deleteReason.trim()"
+        >
+          {{ deletingDistribution ? 'Deleting...' : 'Delete Record' }}
         </button>
       </div>
     </section>

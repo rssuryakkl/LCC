@@ -116,21 +116,25 @@
         </div>
 
         <!-- Card Actions -->
-        <div class="product-actions">
+        <div class="product-actions" *ngIf="canEditLcc || canDeleteLcc">
           <button
+            *ngIf="canEditLcc"
             type="button"
             class="edit-lcc-btn"
             (click)="openEditModal(item)"
           >
             Edit
           </button>
-          <!-- <button
+          <button
+            *ngIf="canDeleteLcc"
             type="button"
-            class="remove-record-btn"
-            (click)="deleteTransfer(item.id)"
+            class="btn-delete-record"
+            (click)="deleteTransfer(item)"
+            title="Delete LCC record"
+            aria-label="Delete LCC record"
           >
-            Split Record
-          </button> -->
+            🗑
+          </button>
         </div>
       </article>
       </div>
@@ -146,7 +150,7 @@
               <th>Transfer Date</th>
               <th>Switched By</th>
               <th>Warehouse Location</th>
-              <th>Action</th>
+              <th *ngIf="canEditLcc || canDeleteLcc">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -164,10 +168,22 @@
               <td>{{ item.date | date:'dd-MM-yyyy' }}</td>
               <td>{{ item.switchedBy }}</td>
               <td>{{ item.location || 'Not assigned' }}</td>
-              <td>
-                <button type="button" class="table-edit-btn" (click)="openEditModal(item)">
-                  Edit
-                </button>
+              <td *ngIf="canEditLcc || canDeleteLcc">
+                <div class="table-action-group">
+                  <button *ngIf="canEditLcc" type="button" class="table-edit-btn" (click)="openEditModal(item)">
+                    Edit
+                  </button>
+                  <button
+                    *ngIf="canDeleteLcc"
+                    type="button"
+                    class="btn-delete-record"
+                    (click)="deleteTransfer(item)"
+                    title="Delete LCC record"
+                    aria-label="Delete LCC record"
+                  >
+                    🗑
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -201,7 +217,7 @@
     </ng-template>
 
     <!-- Move to Distribution (Floating Button) -->
-    <div class="switch-distribution-container">
+    <div class="switch-distribution-container" *ngIf="canMoveToDistribution">
       <button
         type="button"
         class="switch-distribution-btn"
@@ -593,6 +609,67 @@
           (click)="modalDialog.onConfirm ? modalDialog.onConfirm() : modalDialog.show = false"
         >
           {{ modalDialog.confirmText || 'OK' }}
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Delete LCC Confirmation with Required Reason -->
+  <div
+    class="modal-overlay app-dialog-overlay"
+    *ngIf="confirmDeleteTarget"
+    (click)="cancelDeleteTransfer()"
+  >
+    <section
+      class="product-modal app-dialog-modal delete-reason-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deleteLccTitle"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="dialog-icon-wrapper error">
+        <span class="dialog-icon error">&#10005;</span>
+      </div>
+
+      <div class="dialog-content">
+        <h3 id="deleteLccTitle">Delete LCC Record?</h3>
+        <p class="dialog-message">
+          Are you sure you want to delete
+          <strong>{{ confirmDeleteTarget.productId }} ({{ confirmDeleteTarget.name }})</strong>?
+          Please enter a reason to record this deletion in Reports.
+        </p>
+
+        <div class="delete-reason-field">
+          <label for="deleteLccReason">Reason for Deletion <span>*</span></label>
+          <textarea
+            id="deleteLccReason"
+            rows="3"
+            [(ngModel)]="deleteReason"
+            (ngModelChange)="deleteReasonError = ''"
+            placeholder="Enter the reason for deleting this LCC record..."
+          ></textarea>
+          <div class="delete-reason-error" *ngIf="deleteReasonError">
+            {{ deleteReasonError }}
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button
+          type="button"
+          class="cancel-btn"
+          (click)="cancelDeleteTransfer()"
+          [disabled]="deletingTransfer"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn-danger-confirm"
+          (click)="confirmDeleteTransfer()"
+          [disabled]="deletingTransfer || !deleteReason.trim()"
+        >
+          {{ deletingTransfer ? 'Deleting...' : 'Delete Record' }}
         </button>
       </div>
     </section>

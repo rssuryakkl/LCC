@@ -81,6 +81,17 @@ const requireAdmin = (req, res, next) => {
   return next();
 };
 
+const requireManagerOrAdmin = (req, res, next) => {
+  const role = String(req.user?.role || '').toLowerCase();
+  if (!req.user || (role !== 'admin' && role !== 'manager')) {
+    return res.status(403).json({
+      success: false,
+      message: 'Access denied: Users can only view distribution status and upload proof photos.'
+    });
+  }
+  return next();
+};
+
 const requirePermission = (moduleKey, action = 'view') => (req, res, next) => {
   if (!req.user) {
     return res.status(401).json({
@@ -118,6 +129,7 @@ module.exports = {
   resolveAuthenticatedUser,
   requireAuth,
   requireAdmin,
+  requireManagerOrAdmin,
   requirePermission,
   requireAnyPermission
 };

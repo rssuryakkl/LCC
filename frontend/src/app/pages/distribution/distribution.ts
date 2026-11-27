@@ -93,6 +93,32 @@ export class Distribution implements OnInit, OnDestroy {
     return this.authService.hasModuleAccess('distribution', 'edit');
   }
 
+  get canChangeStatus(): boolean {
+    return this.authService.hasModuleAccess('distribution', 'edit');
+  }
+
+  get canVerifyProof(): boolean {
+    return this.authService.hasModuleAccess('distribution', 'edit');
+  }
+
+  get canRemoveSavedProof(): boolean {
+    return this.authService.hasModuleAccess('distribution', 'edit');
+  }
+
+  get canUploadProof(): boolean {
+    return (
+      this.authService.hasModuleAccess('distribution', 'view') ||
+      this.authService.hasModuleAccess('distribution', 'edit')
+    );
+  }
+
+  get canDeleteDistribution(): boolean {
+    return (
+      this.authService.isAdmin() &&
+      this.authService.hasModuleAccess('distribution', 'delete')
+    );
+  }
+
   ngOnInit(): void {
     this.loadingProducts = true;
     this.lccSub = this.lccService.items$.subscribe(lccItems => {
@@ -153,7 +179,7 @@ export class Distribution implements OnInit, OnDestroy {
   resetForm(): void {
     const first = this.products.length > 0 ? this.products[0] : undefined;
     this.selectedProduct = first ? String(first.id) : '';
-    this.transferredBy = '';
+    this.transferredBy = this.authService.getProfileDisplayName();
     this.volunteerName = '';
     this.volunteerContact = '';
     this.distributionLocation = first?.location || '';
@@ -363,6 +389,11 @@ export class Distribution implements OnInit, OnDestroy {
 
   onStatusChange(record: DistributionRecord, status: DistributionStatus): void {
     this.statusError = '';
+    if (!this.canChangeStatus) {
+      this.statusError = 'You do not have Edit permission to change distribution status.';
+      this.distributionService.fetchDistributions();
+      return;
+    }
     if (status === 'Delivered' && record.proofVerification?.status !== 'Verified') {
       const prevStatus = record.status;
       record.status = 'Delivered';
@@ -386,8 +417,8 @@ export class Distribution implements OnInit, OnDestroy {
       next: () => {
         if (status === 'Cancelled' || prevStatus === 'Cancelled') {
           this.lccService.fetchTransfers();
-          this.reportsService.fetchReportsFromBackend();
         }
+        this.reportsService.fetchReportsFromBackend();
         this.cdr.markForCheck();
         this.cdr.detectChanges();
       },
@@ -417,12 +448,14 @@ export class Distribution implements OnInit, OnDestroy {
   }
 
   openProofModal(record: DistributionRecord): void {
+    const profileName = this.authService.getProfileDisplayName();
     this.selectedProofDistribution = record;
     this.pendingProofImages = [];
     this.proofCaption = '';
     this.proofError = '';
     this.previewImageUrl = null;
-    this.verifierName = record.proofVerification?.verifiedBy || record.transferredBy || '';
+    this.verifierName =
+      record.proofVerification?.verifiedBy || profileName || record.transferredBy || '';
     this.verificationRemarks = record.proofVerification?.remarks || '';
     this.showProofModal = true;
   }
@@ -537,7 +570,7 @@ export class Distribution implements OnInit, OnDestroy {
       .uploadProof(
         this.selectedProofDistribution.id,
         payload,
-        this.selectedProofDistribution.volunteerName
+        this.authService.getProfileDisplayName() || this.selectedProofDistribution.volunteerName
       )
       .pipe(
         finalize(() => {
@@ -558,6 +591,7 @@ export class Distribution implements OnInit, OnDestroy {
           }
           this.pendingProofImages = [];
           this.proofCaption = '';
+          this.reportsService.fetchReportsFromBackend();
         },
         error: err => {
           this.proofError = err.error?.message || 'Failed to upload proof image(s).';
@@ -584,9 +618,63 @@ export class Distribution implements OnInit, OnDestroy {
           if (updated) {
             this.selectedProofDistribution = updated;
           }
+          this.reportsService.fetchReportsFromBackend();
         },
         error: err => {
           this.proofError = err.error?.message || 'Failed to remove proof image.';
+        }
+      });
+  }
+
+  confirmDeleteTarget: DistributionRecord | null = null;
+  deleteReason = '';
+  deletingDistribution = false;
+  deleteDistributionError = '';
+
+  requestDeleteDistribution(record: DistributionRecord): void {
+    this.confirmDeleteTarget = record;
+    this.deleteReason = '';
+    this.deleteDistributionError = '';
+  }
+
+  cancelDeleteDistribution(): void {
+    if (this.deletingDistribution) return;
+    this.confirmDeleteTarget = null;
+    this.deleteReason = '';
+    this.deleteDistributionError = '';
+  }
+
+  confirmDeleteDistribution(): void {
+    if (!this.confirmDeleteTarget || this.deletingDistribution) return;
+    const reason = this.deleteReason.trim();
+    if (!reason) {
+      this.deleteDistributionError = 'Please enter a reason before deleting.';
+      return;
+    }
+
+    const target = this.confirmDeleteTarget;
+    this.deletingDistribution = true;
+    this.deleteDistributionError = '';
+    this.cdr.markForCheck();
+
+    this.distributionService
+      .deleteDistribution(target.id || target._id || '', reason)
+      .pipe(
+        finalize(() => {
+          this.deletingDistribution = false;
+          this.cdr.markForCheck();
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.confirmDeleteTarget = null;
+          this.deleteReason = '';
+          this.reportsService.fetchReportsFromBackend();
+        },
+        error: err => {
+          this.deleteDistributionError =
+            err.error?.message || 'Failed to delete distribution record.';
         }
       });
   }
@@ -632,6 +720,7 @@ export class Distribution implements OnInit, OnDestroy {
           if (updated) {
             this.selectedProofDistribution = updated;
           }
+          this.reportsService.fetchReportsFromBackend();
         },
         error: err => {
           this.proofError = err.error?.message || 'Failed to update proof verification.';

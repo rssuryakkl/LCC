@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, tap } from 'rxjs';
 
 export interface LccTransferItem {
   id: number | string;
@@ -171,6 +171,52 @@ export class LccService {
   deleteTransfer(id: number | string): void {
     const updated = this.itemsSubject.value.filter(item => String(item.id) !== String(id));
     this.saveItems(updated);
+  }
+
+  updateTransferInBackend(
+    id: number | string,
+    payload: { quantity: number; switchedBy: string; date: string; location: string }
+  ): Observable<{ success: boolean; message: string; transfer: any }> {
+    const host =
+      typeof window !== 'undefined' && window.location.hostname
+        ? window.location.hostname
+        : 'localhost';
+    return this.http
+      .patch<{ success: boolean; message: string; transfer: any }>(
+        `http://${host}:5000/api/products/transfers/${encodeURIComponent(String(id))}`,
+        payload
+      )
+      .pipe(
+        tap(() => {
+          this.fetchTransfers();
+        })
+      );
+  }
+
+  deleteTransferFromBackend(
+    id: number | string,
+    reason: string
+  ): Observable<{ success: boolean; message: string }> {
+    const host =
+      typeof window !== 'undefined' && window.location.hostname
+        ? window.location.hostname
+        : 'localhost';
+    return this.http
+      .delete<{ success: boolean; message: string }>(
+        `http://${host}:5000/api/products/transfers/${encodeURIComponent(String(id))}`,
+        { body: { reason } }
+      )
+      .pipe(
+        tap(() => {
+          const target = String(id).trim().toLowerCase();
+          const updated = this.itemsSubject.value.filter(
+            item =>
+              String(item.id).trim().toLowerCase() !== target &&
+              String(item.productId || '').trim().toLowerCase() !== target
+          );
+          this.itemsSubject.next(updated);
+        })
+      );
   }
 
   clearAll(): void {

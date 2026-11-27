@@ -299,6 +299,8 @@ const updateDistributionStatus = async (req, res) => {
       });
     }
 
+    const prevDistStatus = dist.status;
+    let statusChanged = false;
     let stockRestored = null;
     if (status) {
       if (!VALID_STATUSES.includes(status)) {
@@ -309,6 +311,7 @@ const updateDistributionStatus = async (req, res) => {
       }
 
       const prevStatus = dist.status;
+      statusChanged = prevStatus !== status;
 
       // Return product stock to LCC when transitioning into Cancelled
       if (prevStatus !== 'Cancelled' && status === 'Cancelled') {
@@ -338,7 +341,7 @@ const updateDistributionStatus = async (req, res) => {
             previousStock: deduction.previousLccStock,
             newStock: deduction.remainingLccStock,
             location: dist.location || 'LCC',
-            updatedBy: dist.transferredBy || 'System',
+            updatedBy: req.user?.fullName || req.user?.username || dist.transferredBy || 'System',
             remarks: `Reopened ${dist.distributionId} (${status}) for Volunteer: ${dist.volunteerName}`,
             date: todayDate
           });
@@ -355,11 +358,32 @@ const updateDistributionStatus = async (req, res) => {
       }
     }
 
+    const remarksChanged = remarks !== undefined && String(remarks).trim() !== String(dist.remarks || '').trim();
     if (remarks !== undefined) {
       dist.remarks = String(remarks).trim();
     }
 
     await dist.save();
+
+    if ((statusChanged && status !== 'Cancelled' && prevDistStatus !== 'Cancelled') || remarksChanged) {
+      const actor = req.user?.fullName || req.user?.username || dist.transferredBy || 'System';
+      const todayDate = new Date().toISOString().split('T')[0];
+      await recordReportEntry({
+        productId: dist.productId,
+        productName: dist.productName || dist.productId,
+        eventType: 'DISTRIBUTION',
+        eventTitle: 'Distribution Updated',
+        quantityChange: 0,
+        previousStock: Number(dist.quantity) || 0,
+        newStock: Number(dist.quantity) || 0,
+        location: dist.location || 'LCC',
+        updatedBy: actor,
+        remarks: statusChanged
+          ? `${dist.distributionId}: Status changed (${prevDistStatus} -> ${dist.status}) for Volunteer ${dist.volunteerName}`
+          : `${dist.distributionId}: Remarks updated (${dist.remarks || 'Cleared'})`,
+        date: todayDate
+      });
+    }
 
     return res.status(200).json({
       success: true,
@@ -379,10 +403,18 @@ const updateDistributionStatus = async (req, res) => {
   }
 };
 
-// 4. DELETE DISTRIBUTION
+// 4. DELETE DISTRIBUTION (Requires reason and logs in Reports)
 const deleteDistribution = async (req, res) => {
   try {
     const { id } = req.params;
+    const reason = String(req.body?.reason || req.query?.reason || '').trim();
+    if (!reason) {
+      return res.status(400).json({
+        success: false,
+        message: 'Delete reason is required.'
+      });
+    }
+
     let deleted = null;
 
     if (mongoose.Types.ObjectId.isValid(id)) {
@@ -400,6 +432,24 @@ const deleteDistribution = async (req, res) => {
         message: 'Distribution record not found'
       });
     }
+
+    const actor = req.user?.fullName || req.user?.username || 'Admin';
+    const qty = Number(deleted.quantity) || 0;
+    const todayDate = new Date().toISOString().split('T')[0];
+
+    await recordReportEntry({
+      productId: deleted.productId,
+      productName: deleted.productName || deleted.productId,
+      eventType: 'DISTRIBUTION_DELETED',
+      eventTitle: 'Distribution Deleted',
+      quantityChange: -qty,
+      previousStock: qty,
+      newStock: 0,
+      location: deleted.location || 'LCC',
+      updatedBy: actor,
+      remarks: `Deleted ${deleted.distributionId} (Volunteer: ${deleted.volunteerName}) by ${actor} • Reason: ${reason}`,
+      date: todayDate
+    });
 
     return res.status(200).json({
       success: true,
@@ -500,6 +550,22 @@ const uploadDistributionProof = async (req, res) => {
     };
     await dist.save();
 
+    const actor = String(uploadedBy || req.user?.fullName || req.user?.username || dist.volunteerName || 'User').trim();
+    const todayDate = new Date().toISOString().split('T')[0];
+    await recordReportEntry({
+      productId: dist.productId,
+      productName: dist.productName || dist.productId,
+      eventType: 'DISTRIBUTION',
+      eventTitle: 'Proof Uploaded',
+      quantityChange: 0,
+      previousStock: Number(dist.quantity) || 0,
+      newStock: Number(dist.quantity) || 0,
+      location: dist.location || 'LCC',
+      updatedBy: actor,
+      remarks: `${dist.distributionId}: Uploaded ${validImages.length} proof image(s) (Status: ${dist.status})`,
+      date: todayDate
+    });
+
     return res.status(200).json({
       success: true,
       message: 'Proof image(s) uploaded successfully',
@@ -558,6 +624,22 @@ const removeDistributionProof = async (req, res) => {
     }
 
     await dist.save();
+
+    const actor = req.user?.fullName || req.user?.username || dist.transferredBy || 'Admin';
+    const todayDate = new Date().toISOString().split('T')[0];
+    await recordReportEntry({
+      productId: dist.productId,
+      productName: dist.productName || dist.productId,
+      eventType: 'DISTRIBUTION',
+      eventTitle: 'Proof Removed',
+      quantityChange: 0,
+      previousStock: Number(dist.quantity) || 0,
+      newStock: Number(dist.quantity) || 0,
+      location: dist.location || 'LCC',
+      updatedBy: actor,
+      remarks: `${dist.distributionId}: Removed proof image (Status: ${dist.status})`,
+      date: todayDate
+    });
 
     return res.status(200).json({
       success: true,
@@ -643,6 +725,23 @@ const verifyDistributionProof = async (req, res) => {
     }
 
     await dist.save();
+
+    const todayDate = new Date().toISOString().split('T')[0];
+    const actor = verifierName || req.user?.fullName || req.user?.username || 'Admin';
+    const cleanNote = String(remarks || '').trim();
+    await recordReportEntry({
+      productId: dist.productId,
+      productName: dist.productName || dist.productId,
+      eventType: 'DISTRIBUTION',
+      eventTitle: `Proof ${status}`,
+      quantityChange: 0,
+      previousStock: Number(dist.quantity) || 0,
+      newStock: Number(dist.quantity) || 0,
+      location: dist.location || 'LCC',
+      updatedBy: actor,
+      remarks: `${dist.distributionId}: Proof ${status.toLowerCase()} by ${actor}${cleanNote ? ' • Note: ' + cleanNote : ''}`,
+      date: todayDate
+    });
 
     return res.status(200).json({
       success: true,

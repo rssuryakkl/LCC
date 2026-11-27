@@ -41,7 +41,13 @@ const DEFAULT_ROLE_PERMISSIONS = {
     dashboard: noAccess(),
     products: noAccess(),
     lcc: noAccess(),
-    distribution: fullAccess(),
+    distribution: {
+      enabled: true,
+      view: true,
+      create: false,
+      edit: false,
+      delete: false
+    },
     reports: noAccess(),
     profile: {
       enabled: true,
@@ -54,9 +60,9 @@ const DEFAULT_ROLE_PERMISSIONS = {
   },
   manager: {
     dashboard: fullAccess(),
-    products: fullAccess(),
-    lcc: fullAccess(),
-    distribution: fullAccess(),
+    products: { enabled: true, view: true, create: true, edit: true, delete: false },
+    lcc: { enabled: true, view: true, create: true, edit: true, delete: false },
+    distribution: { enabled: true, view: true, create: true, edit: true, delete: false },
     reports: viewOnlyAccess(),
     profile: {
       enabled: true,
@@ -101,12 +107,16 @@ const normalizePermissions = (rawPermissions, role = 'user') => {
     ? String(role).toLowerCase()
     : 'user';
 
-  if (normalizedRole === 'admin') {
-    return getDefaultPermissionsForRole('admin');
+  const defaults = getDefaultPermissionsForRole(normalizedRole);
+  const source =
+    rawPermissions && typeof rawPermissions === 'object' && Object.keys(rawPermissions).length > 0
+      ? rawPermissions
+      : null;
+
+  if (!source) {
+    return defaults;
   }
 
-  const defaults = getDefaultPermissionsForRole(normalizedRole);
-  const source = rawPermissions && typeof rawPermissions === 'object' ? rawPermissions : {};
   const result = {};
 
   for (const mod of MODULES) {
@@ -139,24 +149,11 @@ const normalizePermissions = (rawPermissions, role = 'user') => {
     result[mod] = entry;
   }
 
-  // Enforce strict role security invariants
-  result.settings = noAccess();
-  if (normalizedRole === 'manager' && result.reports.enabled) {
-    result.reports = {
-      enabled: true,
-      view: true,
-      create: false,
-      edit: false,
-      delete: false
-    };
-  }
-
   return result;
 };
 
 const hasPermission = (user, moduleKey, action = 'view') => {
   if (!user || user.isActive === false) return false;
-  if (String(user.role || '').toLowerCase() === 'admin') return true;
 
   const perms = normalizePermissions(user.permissions, user.role);
   const modPerms = perms[moduleKey];

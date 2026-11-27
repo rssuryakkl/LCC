@@ -10,7 +10,8 @@ export type ReportEventType =
   | 'PRODUCT_DELETED'
   | 'LCC_TRANSFER_DELETED'
   | 'LCC_STOCK_UPDATED'
-  | 'DISTRIBUTION';
+  | 'DISTRIBUTION'
+  | 'DISTRIBUTION_DELETED';
 
 export interface ReportRecord {
   id: string;              // e.g. "RPT-0001-123"
@@ -163,7 +164,8 @@ export class ReportsService {
       PRODUCT_DELETED: 'Product Deleted',
       LCC_TRANSFER_DELETED: 'LCC Transfer Removed',
       LCC_STOCK_UPDATED: 'LCC Stock Updated',
-      DISTRIBUTION: 'Transferred to Distribution'
+      DISTRIBUTION: 'Transferred to Distribution',
+      DISTRIBUTION_DELETED: 'Distribution Deleted'
     };
 
     const recordId = this.generateRecordId();
