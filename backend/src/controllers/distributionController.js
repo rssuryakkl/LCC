@@ -5,6 +5,100 @@ const mongoose = require('mongoose');
 
 const VALID_STATUSES = ['Assigned', 'In Transit', 'Delivered', 'Cancelled'];
 
+const deductLccStock = async (productId, qty) => {
+  const lccTransfers = await LccTransfer.find({ productId }).sort({ createdAt: 1 });
+  const totalLccAvailable = lccTransfers.reduce(
+    (sum, t) => sum + (Number(t.quantity) || 0),
+    0
+  );
+
+  if (totalLccAvailable <= 0) {
+    return {
+      ok: false,
+      statusCode: 404,
+      message: `Product "${productId}" is not available in LCC inventory`
+    };
+  }
+
+  if (qty > totalLccAvailable) {
+    return {
+      ok: false,
+      statusCode: 400,
+      message: `Insufficient LCC stock. Requested: ${qty} PCS, Available: ${totalLccAvailable} PCS`
+    };
+  }
+
+  let remainingToDeduct = qty;
+  for (const transfer of lccTransfers) {
+    if (remainingToDeduct <= 0) break;
+    const available = Number(transfer.quantity) || 0;
+    if (available <= remainingToDeduct) {
+      remainingToDeduct -= available;
+      await LccTransfer.findByIdAndDelete(transfer._id);
+    } else {
+      transfer.quantity = available - remainingToDeduct;
+      remainingToDeduct = 0;
+      await transfer.save();
+    }
+  }
+
+  return {
+    ok: true,
+    previousLccStock: totalLccAvailable,
+    remainingLccStock: totalLccAvailable - qty,
+    firstTransfer: lccTransfers[0]
+  };
+};
+
+const restoreLccStock = async (dist, reasonLabel = 'Returned from cancelled distribution') => {
+  const qty = Number(dist.quantity) || 0;
+  if (qty <= 0) return null;
+
+  const existingTransfers = await LccTransfer.find({ productId: dist.productId }).lean();
+  const previousLccStock = existingTransfers.reduce(
+    (sum, t) => sum + (Number(t.quantity) || 0),
+    0
+  );
+
+  const todayDate = new Date().toISOString().split('T')[0];
+  const remarks = `${reasonLabel} ${dist.distributionId} (Volunteer: ${dist.volunteerName})`;
+
+  const restoredTransfer = new LccTransfer({
+    productId: dist.productId,
+    name: dist.productName || dist.productId,
+    quantity: qty,
+    date: todayDate,
+    switchedBy: dist.transferredBy || 'System',
+    location: dist.location || 'LCC',
+    previousWarehouseStock: 0,
+    remainingWarehouseStock: 0,
+    remarks
+  });
+
+  await restoredTransfer.save();
+
+  const newLccStock = previousLccStock + qty;
+  await recordReportEntry({
+    productId: dist.productId,
+    productName: dist.productName || dist.productId,
+    eventType: 'LCC_STOCK_UPDATED',
+    eventTitle: 'Returned to LCC (Cancelled)',
+    quantityChange: qty,
+    previousStock: previousLccStock,
+    newStock: newLccStock,
+    location: dist.location || 'LCC',
+    updatedBy: dist.transferredBy || 'System',
+    remarks,
+    date: todayDate
+  });
+
+  return {
+    transfer: restoredTransfer,
+    previousLccStock,
+    newLccStock
+  };
+};
+
 const generateDistributionId = async () => {
   const latest = await Distribution.find({}, { distributionId: 1 }).lean();
   let maxNum = 0;
@@ -110,44 +204,18 @@ const createDistribution = async (req, res) => {
       });
     }
 
-    // Find LCC transfer entries for this productId (FIFO)
-    const lccTransfers = await LccTransfer.find({ productId }).sort({ createdAt: 1 });
-    const totalLccAvailable = lccTransfers.reduce(
-      (sum, t) => sum + (Number(t.quantity) || 0),
-      0
-    );
-
-    if (totalLccAvailable <= 0) {
-      return res.status(404).json({
+    // Find & deduct from LCC transfer entries for this productId (FIFO)
+    const deduction = await deductLccStock(productId, qty);
+    if (!deduction.ok) {
+      return res.status(deduction.statusCode).json({
         success: false,
-        message: `Product "${productId}" is not available in LCC inventory`
+        message: deduction.message
       });
     }
 
-    if (qty > totalLccAvailable) {
-      return res.status(400).json({
-        success: false,
-        message: `Insufficient LCC stock. Requested: ${qty} PCS, Available: ${totalLccAvailable} PCS`
-      });
-    }
-
-    const productName = String(body.productName || lccTransfers[0].name || productId).trim();
-    const finalLocation = location || lccTransfers[0].location || 'LCC';
-
-    // Deduct qty across LccTransfer documents
-    let remainingToDeduct = qty;
-    for (const transfer of lccTransfers) {
-      if (remainingToDeduct <= 0) break;
-      const available = Number(transfer.quantity) || 0;
-      if (available <= remainingToDeduct) {
-        remainingToDeduct -= available;
-        await LccTransfer.findByIdAndDelete(transfer._id);
-      } else {
-        transfer.quantity = available - remainingToDeduct;
-        remainingToDeduct = 0;
-        await transfer.save();
-      }
-    }
+    const totalLccAvailable = deduction.previousLccStock;
+    const productName = String(body.productName || deduction.firstTransfer?.name || productId).trim();
+    const finalLocation = location || deduction.firstTransfer?.location || 'LCC';
 
     const initialStatus = VALID_STATUSES.includes(body.status) ? body.status : 'Assigned';
     const distributionId = await generateDistributionId();
@@ -231,6 +299,7 @@ const updateDistributionStatus = async (req, res) => {
       });
     }
 
+    let stockRestored = null;
     if (status) {
       if (!VALID_STATUSES.includes(status)) {
         return res.status(400).json({
@@ -238,6 +307,44 @@ const updateDistributionStatus = async (req, res) => {
           message: `Invalid status. Allowed: ${VALID_STATUSES.join(', ')}`
         });
       }
+
+      const prevStatus = dist.status;
+
+      // Return product stock to LCC when transitioning into Cancelled
+      if (prevStatus !== 'Cancelled' && status === 'Cancelled') {
+        if (!dist.stockReturnedToLcc) {
+          stockRestored = await restoreLccStock(dist);
+          dist.stockReturnedToLcc = true;
+        }
+        dist.deliveredAt = null;
+      } else if (prevStatus === 'Cancelled' && status !== 'Cancelled') {
+        // Re-deduct from LCC if reopening a cancelled distribution whose stock was returned
+        if (dist.stockReturnedToLcc) {
+          const deduction = await deductLccStock(dist.productId, Number(dist.quantity) || 0);
+          if (!deduction.ok) {
+            return res.status(deduction.statusCode).json({
+              success: false,
+              message: deduction.message
+            });
+          }
+          dist.stockReturnedToLcc = false;
+          const todayDate = new Date().toISOString().split('T')[0];
+          await recordReportEntry({
+            productId: dist.productId,
+            productName: dist.productName || dist.productId,
+            eventType: 'DISTRIBUTION',
+            eventTitle: 'Distribution Reopened',
+            quantityChange: -(Number(dist.quantity) || 0),
+            previousStock: deduction.previousLccStock,
+            newStock: deduction.remainingLccStock,
+            location: dist.location || 'LCC',
+            updatedBy: dist.transferredBy || 'System',
+            remarks: `Reopened ${dist.distributionId} (${status}) for Volunteer: ${dist.volunteerName}`,
+            date: todayDate
+          });
+        }
+      }
+
       dist.status = status;
       if (status === 'Delivered') {
         if (!dist.deliveredAt) {
@@ -256,8 +363,11 @@ const updateDistributionStatus = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Distribution updated successfully',
-      distribution: dist
+      message: stockRestored
+        ? `Distribution cancelled and ${dist.quantity} PCS returned to LCC inventory`
+        : 'Distribution updated successfully',
+      distribution: dist,
+      lccRestored: Boolean(stockRestored)
     });
   } catch (error) {
     console.error('Error updating distribution:', error);
@@ -327,6 +437,13 @@ const uploadDistributionProof = async (req, res) => {
       });
     }
 
+    if (dist.status === 'Cancelled') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot upload proof for a cancelled distribution'
+      });
+    }
+
     if (!Array.isArray(images) || images.length === 0) {
       return res.status(400).json({
         success: false,
@@ -369,13 +486,6 @@ const uploadDistributionProof = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: `You can only upload ${remainingSlots} more proof image(s) (limit: ${maxAllowed} for ${maxAllowed} PCS).`
-      });
-    }
-
-    if (dist.status === 'Cancelled') {
-      return res.status(400).json({
-        success: false,
-        message: 'Cannot upload proof for a cancelled distribution'
       });
     }
 
@@ -490,6 +600,13 @@ const verifyDistributionProof = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: 'Distribution record not found'
+      });
+    }
+
+    if (dist.status === 'Cancelled') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot verify proof for a cancelled distribution'
       });
     }
 

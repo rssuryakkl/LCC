@@ -40,8 +40,45 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['admin', 'user'],
+      enum: ['admin', 'manager', 'user'],
       default: 'user'
+    },
+    isActive: {
+      type: Boolean,
+      default: true
+    },
+    permissions: {
+      type: mongoose.Schema.Types.Mixed,
+      default: undefined
+    },
+    isEmailVerified: {
+      type: Boolean,
+      default: false
+    },
+    resetOtpHash: {
+      type: String,
+      default: '',
+      select: false
+    },
+    resetOtpExpiresAt: {
+      type: Date,
+      default: null,
+      select: false
+    },
+    resetOtpAttempts: {
+      type: Number,
+      default: 0,
+      select: false
+    },
+    resetTokenHash: {
+      type: String,
+      default: '',
+      select: false
+    },
+    resetTokenExpiresAt: {
+      type: Date,
+      default: null,
+      select: false
     }
   },
   {

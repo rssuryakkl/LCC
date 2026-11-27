@@ -10,13 +10,14 @@ const {
   removeDistributionProof,
   verifyDistributionProof
 } = require('../controllers/distributionController');
+const { requireAuth, requirePermission } = require('../middleware/authMiddleware');
 
-router.get('/', getAllDistributions);
-router.post('/', createDistribution);
-router.patch('/:id', updateDistributionStatus);
-router.patch('/:id/verify-proof', verifyDistributionProof);
-router.post('/:id/proof', uploadDistributionProof);
-router.delete('/:id/proof/:proofId', removeDistributionProof);
-router.delete('/:id', deleteDistribution);
+router.get('/', requireAuth, requirePermission('distribution', 'view'), getAllDistributions);
+router.post('/', requireAuth, requirePermission('distribution', 'create'), createDistribution);
+router.patch('/:id', requireAuth, requirePermission('distribution', 'edit'), updateDistributionStatus);
+router.patch('/:id/verify-proof', requireAuth, requirePermission('distribution', 'edit'), verifyDistributionProof);
+router.post('/:id/proof', requireAuth, requirePermission('distribution', 'edit'), uploadDistributionProof);
+router.delete('/:id/proof/:proofId', requireAuth, requirePermission('distribution', 'edit'), removeDistributionProof);
+router.delete('/:id', requireAuth, requirePermission('distribution', 'delete'), deleteDistribution);
 
 module.exports = router;

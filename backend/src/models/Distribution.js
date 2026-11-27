@@ -70,6 +70,10 @@ const distributionSchema = new mongoose.Schema(
       default: '',
       trim: true
     },
+    stockReturnedToLcc: {
+      type: Boolean,
+      default: false
+    },
     proofImages: [
       {
         dataUrl: {
